@@ -1,15 +1,18 @@
 /**
- * Exact 1:1 pixel-calibrated implementation of Concept 3 ("Full-Page Blueprint")
+ * High-craft 1:1 optical implementation of Concept 3 ("Full-Page Blueprint")
  * for NekoHub (`https://nekohub.holilihu.online/`).
  *
- * Calibrated directly against the approved 3:4 reference layout:
- * - Header: 72px pure #FFFFFF rail (12.5%..87.5% = 75% rail / 1080px @ 1440px)
- * - Hero: Pure #FFFFFF, singular black Windows CTA, compact 50.6% floating Desktop + iPhone
- *   resting flush on the crisp bottom seam (zero outer box, zero clutter)
- * - Bento: Pure #FFFFFF band with 3 soft #F9F9FB cards (75% rail, direct white pills, NekoHubSetup.exe mini card)
- * - Dark Contrast Band: #101115 full-bleed with 38.4% centered #17171D Cloud Portal card (hydrates real devices if signed in)
- * - Footer: #F4F3EF sunlit alabaster, 4-column rail, quiet `made by Neko Core`, full-height sculpted
- *   debossed `NekoHub` wordmark spanning 12.5%..86%, and oversized 3D Neko Peek peeking from the bottom-right corner
+ * Craft details distilled from 4x micro-detail optical inspection:
+ * - Real `Inter` webfont (400/500/600/700, full Vietnamese diacritics) for Apple/Linear geometry
+ * - Header: crisp 72px rail, Neko Peek 36px, exact dot-separated nav, high-contrast black CTA
+ * - Hero: floating 2-column Desktop workspace (far-left icon rail + harness sidebar + bordered
+ *   response card + 2-row toolbar composer) wired by dotted hairline to titanium-bezel iPhone
+ *   with genuine SVG iOS status bar (signal/Wi-Fi/battery) & interactive 1-tap approval sync
+ * - Bento: pure #FFFFFF band, 3 refined #F9F9FB cards with full capsule pills (`999px`),
+ *   hairline SVG double-headed arrows, and elevated `NekoHubSetup.exe` GDI+ mini-window
+ * - Dark Contrast Band: `#0f1014` ambient backdrop + top-lit `#17181e` card (hydrates real PCs)
+ * - Footer: tactile warm sunlit `#F4F3EF` paper texture, 4-column rail, true SVG inner-shadow
+ *   carved letterpress `NekoHub` wordmark, and corner-peeking 3D Neko Peek mascot
  */
 export function renderLandingHtml(origin: string, scriptNonce = ''): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
@@ -25,39 +28,40 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
   <meta name="description" content="Điều khiển AI trên máy tính từ điện thoại — Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC." />
   <title>NekoHub — Điều khiển AI trên máy tính từ điện thoại</title>
   <link rel="icon" type="image/png" href="/neko-peek.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <style>
     :root {
       color-scheme: light;
       --rail: min(1080px, 75vw);
-      --gutter: clamp(18px, 3vw, 28px);
       --header-h: 72px;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
       --bg: #ffffff;
       --card-bg: #f9f9fb;
-      --card-border: #e7e8ec;
+      --card-border: #e9eaee;
       --pill-bg: #ffffff;
-      --pill-border: #e5e6eb;
+      --pill-border: #e5e6ec;
       --seam: #efefef;
       --ink: #111114;
       --ink-2: #383842;
-      --muted: #6e6f7b;
-      --cta: #111114;
-      --cta-hover: #24242b;
+      --muted: #6e707c;
+      --cta: #141418;
+      --cta-hover: #25252d;
       --cta-ink: #ffffff;
       --ok: #22c55e;
-      --ok-soft: rgba(34, 197, 94, 0.12);
+      --ok-soft: rgba(34, 197, 94, 0.11);
       --blue: #2563eb;
 
-      --dark-band: #101115;
-      --dark-card: #17171d;
-      --dark-row: #1d1e25;
-      --dark-btn: #282933;
+      --dark-band: #0f1014;
+      --dark-card: #17181e;
+      --dark-row: #1d1e26;
+      --dark-btn: #252630;
       --dark-border: rgba(255, 255, 255, 0.085);
 
       --footer-bg: #f4f3ef;
-      --deboss-fill: #e9e8e3;
-      --deboss-stroke: rgba(17, 24, 39, 0.09);
+      --deboss-fill: #eae9e3;
     }
 
     * { box-sizing: border-box; }
@@ -68,7 +72,9 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       background: var(--bg);
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
       line-height: 1.48;
       overflow-x: hidden;
@@ -96,15 +102,15 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       margin-inline: auto;
     }
 
-    /* ── 1. Header (72px, pure white, 1px hairline) ──────────────────────── */
+    /* ── 1. Header (72px, ultra-clean Swiss rail) ────────────────────────── */
     .site-header {
       position: sticky;
       top: 0;
       z-index: 40;
       height: var(--header-h);
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--seam);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #f0f0f2;
     }
     .header-inner {
       height: 100%;
@@ -117,18 +123,14 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       justify-self: start;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-size: 19px;
+      gap: 9px;
+      font-size: 18px;
       font-weight: 700;
       letter-spacing: -0.03em;
       color: var(--ink);
       white-space: nowrap;
     }
-    .brand img {
-      width: 38px;
-      height: 38px;
-      object-fit: contain;
-    }
+    .brand img { width: 34px; height: 34px; object-fit: contain; }
 
     .nav-links {
       justify-self: center;
@@ -138,15 +140,11 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       list-style: none;
       margin: 0;
       padding: 0;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
-      color: #2c2d35;
+      color: #2f3038;
     }
-    .nav-dot {
-      color: #9ca3af;
-      font-weight: 600;
-      user-select: none;
-    }
+    .nav-dot { color: #b0b2bc; user-select: none; }
     .nav-links a {
       padding: 4px 6px;
       border-radius: 6px;
@@ -166,28 +164,25 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       align-items: center;
       justify-content: center;
       gap: 8px;
-      border-radius: 7px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+      border-radius: 8px;
+      font-weight: 550;
+      letter-spacing: -0.012em;
       white-space: nowrap;
-      transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+      transition: background-color 140ms var(--ease), box-shadow 140ms var(--ease);
     }
     .btn-primary {
       background: var(--cta);
       color: var(--cta-ink);
-      border: 1px solid var(--cta);
+      border: 1px solid rgba(0, 0, 0, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(17, 24, 39, 0.14);
     }
     .btn-primary:hover { background: var(--cta-hover); }
-    .btn-header {
-      height: 38px;
-      padding: 0 18px;
-      font-size: 13.5px;
-    }
+    .btn-header { height: 36px; padding: 0 16px; font-size: 13px; }
     .btn-hero {
       height: 40px;
       padding: 0 20px;
-      font-size: 14px;
-      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.14);
+      font-size: 13.5px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 12px -2px rgba(17, 24, 39, 0.22);
     }
 
     .mobile-menu-btn {
@@ -222,97 +217,145 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       .mobile-menu-btn { display: inline-flex; }
     }
 
-    /* ── 2. Hero (Pure white, compact floating devices resting flush on seam) ─ */
+    /* ── 2. Hero (Pure white, crisp Inter display, refined floating devices) ─ */
     .hero {
       background: var(--bg);
-      padding-top: clamp(44px, 4.9vw, 68px);
+      padding-top: clamp(44px, 4.8vw, 66px);
       text-align: center;
       border-bottom: 1px solid var(--seam);
       overflow: hidden;
     }
     .hero h1 {
       margin: 0 auto;
-      max-width: 760px;
-      font-size: clamp(2.1rem, 4.45vw, 3.95rem);
+      max-width: 720px;
+      font-size: clamp(2.1rem, 4.3vw, 3.7rem);
       font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.038em;
+      line-height: 1.11;
+      letter-spacing: -0.042em;
       color: #111114;
     }
     .hero-sub {
-      margin: 12px auto 0;
-      max-width: 560px;
-      font-size: clamp(14px, 1.3vw, 17px);
+      margin: 13px auto 0;
+      max-width: 540px;
+      font-size: clamp(14px, 1.18vw, 16px);
       font-weight: 450;
-      color: #6b6c78;
+      letter-spacing: -0.01em;
+      color: #6b6d79;
     }
     .hero-cta-row {
-      margin-top: 20px;
+      margin-top: 22px;
       display: flex;
       justify-content: center;
     }
 
-    /* Compact 50.65% floating Desktop + iPhone composition cropped cleanly at bottom floor */
+    /* Compact 51% floating Desktop + iPhone composition cropped flush on floor */
     .hero-devices {
-      width: min(736px, 51vw);
+      width: min(742px, 51.5vw);
       max-width: calc(100% - 32px);
-      margin: clamp(26px, 3vw, 40px) auto 0;
+      margin: clamp(32px, 3.3vw, 46px) auto 0;
       display: grid;
-      grid-template-columns: minmax(0, 1.82fr) 36px minmax(0, 0.78fr);
+      grid-template-columns: minmax(0, 1.85fr) 36px minmax(0, 0.76fr);
       align-items: end;
       text-align: left;
     }
     .hero-connector {
       align-self: center;
       height: 1px;
-      border-top: 1.5px dotted #c7c9d1;
-      margin-bottom: 8px;
+      border-top: 1.5px dotted #c9cbd4;
+      margin-bottom: 6px;
     }
 
-    /* Desktop App Mockup (exact light Notion/Linear/Antigravity calm aesthetic) */
+    /* Desktop App Window (faithful 2-column icon rail + sidebar + clean chat canvas) */
     .desk-win {
-      border: 1px solid #e2e3e8;
+      border: 1px solid rgba(17, 24, 39, 0.11);
       border-bottom: 0;
-      border-radius: 12px 12px 0 0;
+      border-radius: 11px 11px 0 0;
       background: #ffffff;
-      box-shadow: 0 18px 48px -12px rgba(17, 24, 39, 0.14), 0 4px 14px rgba(17, 24, 39, 0.05);
+      box-shadow:
+        0 22px 54px -14px rgba(17, 24, 39, 0.14),
+        0 6px 18px -4px rgba(17, 24, 39, 0.06),
+        0 0 0 0.5px rgba(17, 24, 39, 0.04);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: 312px;
+      min-height: 308px;
     }
     .desk-top {
-      height: 28px;
+      height: 27px;
       padding: 0 10px;
-      border-bottom: 1px solid #f0f0f3;
+      border-bottom: 1px solid #f0f1f4;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      font-size: 10px;
+      font-size: 9.5px;
       color: #6b7280;
-      background: #fafafa;
+      background: linear-gradient(180deg, #fcfcfd 0%, #f8f8fa 100%);
     }
-    .mac-dots { display: inline-flex; gap: 4px; }
+    .mac-dots { display: inline-flex; gap: 4.5px; }
     .mac-dots span { width: 7px; height: 7px; border-radius: 999px; }
     .mac-dots span:nth-child(1) { background: #ff5f57; }
     .mac-dots span:nth-child(2) { background: #febc2e; }
     .mac-dots span:nth-child(3) { background: #28c840; }
-    .desk-top-title { font-weight: 600; color: #374151; }
+    .desk-top-title { font-weight: 600; color: #4b5563; letter-spacing: -0.01em; }
 
     .desk-split {
       display: grid;
-      grid-template-columns: 146px minmax(0, 1fr);
+      grid-template-columns: 32px 132px minmax(0, 1fr);
       flex: 1;
     }
+
+    /* Far-left narrow icon rail (matching crop_02_devices.png!) */
+    .desk-rail {
+      border-right: 1px solid #f1f2f5;
+      background: #fafafb;
+      padding: 8px 0 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      color: #7c7f8c;
+    }
+    .desk-rail-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+    }
+    .rail-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .rail-ico.active {
+      background: #eceef3;
+      color: #18181b;
+    }
+    .rail-ico.active::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      border-radius: 2px;
+      background: #18181b;
+    }
+
+    /* Inner harness sidebar */
     .desk-sidebar {
-      border-right: 1px solid #f0f0f3;
+      border-right: 1px solid #f0f1f4;
       background: #fbfbfc;
-      padding: 10px 8px 12px;
+      padding: 9px 7px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      font-size: 10.5px;
-      color: #525360;
+      font-size: 10px;
+      color: #525461;
     }
     .desk-side-head {
       display: flex;
@@ -321,62 +364,62 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       padding: 2px 6px 8px;
       font-weight: 650;
       color: #18181b;
-      font-size: 11px;
+      font-size: 10.5px;
     }
-    .desk-side-list { display: flex; flex-direction: column; gap: 2px; }
     .desk-side-sub {
-      padding: 4px 6px 2px;
-      font-size: 9px;
+      padding: 3px 6px 3px;
+      font-size: 8.5px;
       font-weight: 600;
       color: #9ca3af;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
+    .desk-side-list { display: flex; flex-direction: column; gap: 2px; }
     .desk-nav-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 4.5px 7px;
+      padding: 4.5px 6px;
       border-radius: 5px;
       color: #4b5563;
-      cursor: pointer;
       border: 0;
       background: transparent;
       text-align: left;
       width: 100%;
-      font-size: 10.5px;
+      font-size: 10px;
+      font-weight: 500;
+      transition: background-color 110ms var(--ease), color 110ms var(--ease);
     }
-    .desk-nav-row:hover { background: #f1f2f5; }
+    .desk-nav-row svg { flex-shrink: 0; opacity: 0.72; }
+    .desk-nav-row:hover { background: #f1f2f6; color: #18181b; }
     .desk-nav-row[data-active="true"] {
-      background: #eff0f4;
+      background: #eceef3;
       color: #111114;
       font-weight: 600;
     }
-    .desk-nav-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
-      background: #9ca3af;
-      flex-shrink: 0;
-    }
-    .desk-nav-row[data-active="true"] .desk-nav-dot { background: #111114; }
+    .desk-nav-row[data-active="true"] svg { opacity: 1; }
     .desk-side-bottom {
-      padding-top: 8px;
-      border-top: 1px solid #f0f0f3;
+      padding-top: 7px;
+      border-top: 1px solid #f0f1f4;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      font-size: 10px;
+      font-size: 9.5px;
       color: #6b7280;
     }
-    .desk-side-bottom span { padding: 2px 6px; }
+    .desk-side-foot-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 5px;
+    }
 
+    /* Main chat canvas inside Desktop window */
     .desk-chat {
-      padding: 10px 14px 12px;
+      padding: 9px 13px 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 9px;
       background: #ffffff;
     }
     .desk-chat-head {
@@ -385,34 +428,42 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       justify-content: space-between;
       padding-bottom: 6px;
       border-bottom: 1px solid #f3f4f6;
-      font-size: 10.5px;
     }
-    .desk-chat-head strong { color: #111114; font-weight: 650; }
-    .desk-chat-head span { color: #9ca3af; font-size: 9.5px; }
+    .desk-chat-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .desk-chat-title-wrap strong { font-size: 10.5px; font-weight: 650; color: #111114; line-height: 1.2; }
+    .desk-chat-title-wrap span { font-size: 8.5px; color: #9ca3af; }
+    .desk-chat-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #9ca3af;
+    }
+
     .desk-bubbles {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       flex: 1;
     }
     .desk-user-msg {
       align-self: flex-end;
-      max-width: 78%;
+      max-width: 74%;
       padding: 7px 10px;
       border-radius: 8px;
-      background: #f5f5f7;
-      border: 1px solid #ececef;
-      font-size: 10.5px;
+      background: #f5f6f8;
+      border: 1px solid #eceef2;
+      font-size: 9.5px;
       color: #27272a;
-      line-height: 1.45;
+      line-height: 1.48;
     }
-    .desk-bot-msg {
+    .desk-bot-wrap {
       display: flex;
       flex-direction: column;
       gap: 5px;
-      font-size: 10.5px;
-      color: #3f3f46;
-      line-height: 1.48;
     }
     .desk-bot-head {
       display: inline-flex;
@@ -420,126 +471,149 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       gap: 5px;
       font-weight: 650;
       color: #111114;
-      font-size: 10.5px;
+      font-size: 10px;
+    }
+    .desk-bot-card {
+      margin-left: 20px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #eceef2;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.025);
+      font-size: 9.5px;
+      color: #3f3f46;
+      line-height: 1.5;
     }
     .desk-bot-steps {
-      margin: 2px 0 0;
-      padding-left: 16px;
+      margin: 5px 0 0;
+      padding-left: 15px;
       color: #52525b;
-      font-size: 10px;
+      font-size: 9px;
       line-height: 1.55;
     }
-    .desk-input-bar {
+
+    /* 2-row subtle composer matching crop_02_devices.png */
+    .desk-composer-box {
+      border: 1px solid #e6e7ec;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 6px 8px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .desk-composer-ph { font-size: 9.5px; color: #a1a1aa; }
+    .desk-composer-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 9px;
-      border-radius: 8px;
-      border: 1px solid #e6e7ec;
-      background: #fafafa;
-      font-size: 10px;
+    }
+    .desk-composer-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       color: #9ca3af;
     }
     .desk-send-dot {
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       border-radius: 999px;
       background: #e5e7eb;
       color: #52525b;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
     }
 
-    /* Sleek iPhone Mockup cropped flush at bottom floor (exact Concept 3 bezel & island) */
+    /* Titanium-bezel iPhone Mockup matching crop_02_devices.png */
     .phone-win {
-      border: 4.5px solid #16161a;
+      border: 4px solid #17171b;
       border-bottom: 0;
       border-radius: 26px 26px 0 0;
       background: #ffffff;
-      box-shadow: 0 18px 46px -14px rgba(17, 24, 39, 0.22);
-      padding: 7px 9px 10px;
-      min-height: 300px;
+      box-shadow:
+        0 20px 50px -12px rgba(17, 24, 39, 0.22),
+        0 0 0 1px rgba(17, 24, 39, 0.14);
+      padding: 7px 9px 0;
+      min-height: 298px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      overflow: hidden;
     }
     .phone-status-bar {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      font-size: 9px;
-      font-weight: 650;
+      font-size: 8.5px;
+      font-weight: 700;
       color: #111114;
-      padding: 0 4px;
+      padding: 0 3px;
     }
     .phone-island {
-      width: 52px;
-      height: 13px;
+      width: 50px;
+      height: 12.5px;
       border-radius: 999px;
       background: #111114;
     }
-    .phone-signal {
+    .phone-sys-icons {
       justify-self: end;
-      font-size: 8.5px;
-      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: #111114;
     }
     .phone-nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 2px 2px 5px;
+      padding: 1px 1px 5px;
       border-bottom: 1px solid #f1f2f5;
-      font-size: 9.5px;
-      font-weight: 650;
-      color: #111114;
+      color: #52525b;
     }
+    .phone-nav-center {
+      text-align: center;
+      line-height: 1.15;
+    }
+    .phone-nav-center strong { display: block; font-size: 9px; font-weight: 650; color: #111114; }
+    .phone-nav-center span { font-size: 7.5px; color: #9ca3af; }
+
     .phone-agent-row {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 650;
       color: #111114;
     }
     .phone-bubble {
-      padding: 7px 8px;
+      padding: 6.5px 8px;
       border-radius: 8px;
-      background: #f6f6f8;
-      border: 1px solid #ececef;
-      font-size: 9.5px;
+      background: #f5f6f8;
+      border: 1px solid #eceef2;
+      font-size: 8.8px;
       color: #3f3f46;
-      line-height: 1.45;
+      line-height: 1.46;
     }
-    .phone-bubble.dark-reply {
-      background: #ffffff;
-      border-color: #e4e5ea;
+    .phone-bubble.right {
+      margin-left: 16px;
     }
-    .phone-action-chip {
-      margin-top: 3px;
-      width: 100%;
-      height: 23px;
-      border-radius: 6px;
-      border: 1px solid #dfe1e7;
-      background: #f5f5f8;
-      color: #27272a;
-      font-size: 9.5px;
-      font-weight: 600;
-      transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+    .phone-bubble.interactive {
+      cursor: pointer;
+      transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
     }
-    .phone-action-chip:hover {
-      background: #eceef3;
-      border-color: #cfd2dc;
+    .phone-bubble.interactive:hover {
+      border-color: #d4d6df;
+      background: #f0f2f6;
     }
-    .phone-action-chip[data-approved="true"] {
-      background: var(--ok-soft);
-      border-color: var(--ok);
-      color: #059669;
+    .phone-bubble.interactive[data-approved="true"] {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.08);
+      color: #166534;
     }
 
     @media (max-width: 960px) {
-      .hero-devices { width: min(700px, calc(100% - 32px)); }
+      .hero-devices { width: min(710px, calc(100% - 32px)); }
     }
     @media (max-width: 720px) {
       .hero-devices {
@@ -548,16 +622,16 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         width: min(420px, calc(100% - 32px));
       }
       .hero-connector { display: none; }
-      .desk-win, .phone-win { border-bottom: 1px solid #e2e3e8; border-radius: 12px; }
-      .phone-win { border-bottom: 4.5px solid #16161a; border-radius: 26px; margin-bottom: 24px; }
+      .desk-win { border-bottom: 1px solid rgba(17, 24, 39, 0.11); border-radius: 11px; }
+      .phone-win { border-bottom: 4px solid #17171b; border-radius: 26px; padding-bottom: 10px; margin-bottom: 24px; }
       .desk-split { grid-template-columns: 1fr; }
-      .desk-sidebar { display: none; }
+      .desk-rail, .desk-sidebar { display: none; }
     }
 
-    /* ── 3. Bento Band (Pure #FFFFFF bg, 3 crisp #F9F9FB cards on 75% rail) ─ */
+    /* ── 3. Bento Band (Pure #FFFFFF bg, 3 #F9F9FB cards, capsule pills) ─── */
     .bento-section {
       background: #ffffff;
-      padding: clamp(30px, 3.2vw, 44px) 0 clamp(36px, 3.9vw, 56px);
+      padding: clamp(30px, 3.2vw, 44px) 0 clamp(36px, 3.9vw, 54px);
     }
     .bento-grid {
       display: grid;
@@ -574,90 +648,90 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       justify-content: space-between;
       gap: 20px;
       min-height: 202px;
-      transition: border-color 120ms var(--ease);
+      transition: border-color 140ms var(--ease);
     }
-    .bento-card:hover { border-color: #d4d6de; }
+    .bento-card:hover { border-color: #d7d9e2; }
     .bento-card h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 17.5px;
       font-weight: 700;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.028em;
       color: #111114;
     }
     .bento-card p {
       margin: 4px 0 0;
-      font-size: 13.5px;
-      color: #71727e;
+      font-size: 13px;
+      color: #747682;
     }
 
-    /* Card 1: Direct white rounded pills (no inner box!) */
+    /* Card 1: Full capsule pills + crisp SVG double-headed arrows */
     .flow-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       margin-top: auto;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
     }
     .flow-pill {
-      padding: 9px 19px;
-      border-radius: 13px;
+      padding: 8px 18px;
+      border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 13.5px;
+      font-weight: 550;
       color: #18181b;
       white-space: nowrap;
       box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     }
-    .flow-arrow {
-      color: #b4b6c2;
-      font-size: 14px;
-      font-family: ui-monospace, monospace;
-      user-select: none;
+    .flow-arrow-svg {
+      color: #b4b7c2;
+      flex-shrink: 0;
     }
 
-    /* Card 2: Direct 5 white pills in 2 clean rows (no inner box!) */
+    /* Card 2: Soft capsule pills matching crop_03_bento.png */
     .harness-wrap {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: auto;
+      padding-bottom: 2px;
     }
     .harness-chip {
-      padding: 7px 13px;
-      border-radius: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 550;
       color: #27272a;
-      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.025);
     }
 
-    /* Card 3: Miniature white NekoHubSetup.exe GDI+ window */
+    /* Card 3: Elevated miniature white NekoHubSetup.exe window */
     .mini-setup {
       background: #ffffff;
-      border: 1px solid #e2e4ea;
+      border: 1px solid #e4e6ec;
       border-radius: 10px;
-      padding: 9px 12px 13px;
-      box-shadow: 0 4px 16px rgba(17, 24, 39, 0.05);
-      position: relative;
       overflow: hidden;
+      box-shadow:
+        0 8px 22px -6px rgba(17, 24, 39, 0.10),
+        0 1px 3px rgba(17, 24, 39, 0.04);
       margin-top: auto;
     }
     .mini-setup-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      padding: 6px 11px;
+      background: #fafbfc;
+      border-bottom: 1px solid #f0f1f5;
+      font-size: 10.5px;
       font-weight: 600;
       color: #4b5563;
-      padding-bottom: 7px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #f2f3f6;
     }
     .mini-setup-body {
+      padding: 11px 12px 13px;
       display: flex;
       align-items: center;
       gap: 11px;
@@ -667,24 +741,24 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 650;
       color: #111114;
       margin-bottom: 7px;
       font-variant-numeric: tabular-nums;
     }
-    .mini-setup-top span:last-child { color: #6b7280; font-weight: 500; }
+    .mini-setup-top span:last-child { color: #717380; font-weight: 500; }
     .mini-track {
-      height: 5px;
+      height: 5.5px;
       border-radius: 999px;
-      background: #e5e7eb;
+      background: #e7e9ee;
       overflow: hidden;
     }
     .mini-fill {
       height: 100%;
       width: 84%;
       border-radius: 999px;
-      background: var(--blue);
+      background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
       transition: width 550ms var(--ease);
     }
 
@@ -693,9 +767,11 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       .bento-card { min-height: auto; }
     }
 
-    /* ── 4. Dark Contrast Band (#101115 full-bleed, 38.4% centered card) ─── */
+    /* ── 4. Dark Contrast Band (#0F1014 ambient + top-lit #17181E card) ──── */
     .cloud-band {
-      background: var(--dark-band);
+      background:
+        radial-gradient(ellipse 56% 52% at 50% 44%, rgba(255, 255, 255, 0.032), transparent 72%),
+        var(--dark-band);
       color: #f4f4f6;
       color-scheme: only dark;
       padding: clamp(36px, 3.6vw, 50px) 0;
@@ -704,9 +780,12 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       width: min(554px, 38.5vw);
       max-width: calc(100% - 32px);
       margin-inline: auto;
-      background: var(--dark-card);
-      border: 1px solid var(--dark-border);
+      background: linear-gradient(180deg, #191a21 0%, #15161c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 14px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 24px 60px -16px rgba(0, 0, 0, 0.55);
       padding: clamp(22px, 2.2vw, 30px) clamp(20px, 2.2vw, 30px) clamp(20px, 2vw, 26px);
       text-align: center;
     }
@@ -715,25 +794,21 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       height: 68px;
       margin: 0 auto 10px;
       object-fit: contain;
-      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.52));
     }
     .cloud-card h2 {
       margin: 0;
       font-size: clamp(18px, 1.55vw, 22px);
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      color: #f4f4f6;
+      font-weight: 650;
+      letter-spacing: -0.028em;
+      color: #f5f5f7;
     }
     .cloud-sub {
       margin: 5px 0 22px;
       font-size: 13px;
-      color: #8a8b99;
+      color: #8b8d9b;
     }
-    .machine-list {
-      display: grid;
-      gap: 10px;
-      text-align: left;
-    }
+    .machine-list { display: grid; gap: 10px; text-align: left; }
     .machine-row {
       display: flex;
       align-items: center;
@@ -741,13 +816,13 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       gap: 10px;
       padding: 11px 14px;
       border-radius: 9px;
-      background: var(--dark-row);
-      border: 1px solid rgba(255, 255, 255, 0.065);
-      transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
     }
     .machine-row:hover {
       border-color: rgba(255, 255, 255, 0.18);
-      background: #22232c;
+      background: rgba(255, 255, 255, 0.045);
     }
     .machine-left {
       display: flex;
@@ -757,17 +832,17 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       min-width: 0;
     }
     .machine-name {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: #f4f4f6;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
     .machine-status {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      color: #a1a3b2;
+      color: #9ea0af;
       white-space: nowrap;
     }
     .status-dot {
@@ -775,21 +850,23 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       height: 6.5px;
       border-radius: 999px;
       background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
     }
-    .status-dot.offline { background: #6b7280; }
+    .status-dot.offline { background: #6b7280; box-shadow: none; }
     .machine-btn {
-      height: 30px;
+      height: 29px;
       padding: 0 13px;
       border-radius: 7px;
-      background: var(--dark-btn);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      color: #e5e7eb;
+      background: #23242d;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      color: #d8dae4;
       font-size: 12px;
       font-weight: 550;
       display: inline-flex;
       align-items: center;
       white-space: nowrap;
-      transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
     }
     .machine-btn:hover {
       background: #f4f4f6;
@@ -801,13 +878,25 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       .cloud-card { width: min(520px, calc(100% - 32px)); }
     }
 
-    /* ── 5. Poke.com x Devin Sunlit Monumental Footer (Exact Concept 3!) ── */
+    /* ── 5. Sunlit Paper Footer + True Carved Inner-Shadow Letterpress ───── */
     .site-footer {
       position: relative;
-      background: var(--footer-bg);
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
+        var(--footer-bg);
       padding-top: clamp(40px, 3.9vw, 54px);
       overflow: hidden;
     }
+    /* Ultra-subtle sunlit paper tactile noise (Poke.com editorial surface feel) */
+    .site-footer::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
     .footer-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -817,8 +906,9 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     }
     .footer-col h3 {
       margin: 0 0 11px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
+      letter-spacing: -0.015em;
       color: #18181b;
     }
     .footer-col ul {
@@ -827,7 +917,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       padding: 0;
       display: grid;
       gap: 8px;
-      font-size: 13.5px;
+      font-size: 13px;
       color: #6b6c75;
     }
     .footer-col a { transition: color 120ms var(--ease); }
@@ -835,14 +925,14 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
 
     .made-by {
       margin-top: clamp(22px, 2.4vw, 34px);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 450;
       color: #7d7e87;
       position: relative;
       z-index: 2;
     }
 
-    /* Exact Concept 3 monumental debossed NekoHub + oversized right-corner Neko Peek */
+    /* Carved letterpress stage + oversized bottom-right peeking Neko Peek */
     .footer-monument {
       position: relative;
       width: 100%;
@@ -862,19 +952,20 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       position: absolute;
       left: -0.5%;
       bottom: -15%;
-      width: 100%;
+      width: 101%;
       height: auto;
       overflow: visible;
     }
     .monument-neko {
       position: absolute;
-      right: clamp(-88px, -5.6vw, -24px);
-      bottom: clamp(-174px, -11.8vw, -52px);
-      width: clamp(168px, 27.5vw, 396px);
-      height: clamp(168px, 27.5vw, 396px);
+      right: clamp(-86px, -5.6vw, -24px);
+      bottom: clamp(-172px, -11.7vw, -50px);
+      width: clamp(168px, 27.6vw, 398px);
+      height: clamp(168px, 27.6vw, 398px);
       object-fit: contain;
       z-index: 5;
-      filter: drop-shadow(0 8px 20px rgba(17, 24, 39, 0.14));
+      transform: rotate(-3deg);
+      filter: drop-shadow(0 12px 26px rgba(17, 24, 39, 0.16));
     }
 
     @media (max-width: 720px) {
@@ -934,7 +1025,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         <p class="hero-sub">Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC</p>
         <div class="hero-cta-row">
           <a class="btn btn-primary btn-hero" id="heroPrimaryCta" href="/dl/setup">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M3 5.5 10.8 4.4v7.2H3V5.5Zm8.9-1.25L21 3v8.6h-9.1V4.25ZM3 12.6h7.8v7.1L3 18.6v-6Zm8.9 0H21V21l-9.1-1.3V12.6Z"/>
             </svg>
             <span id="heroPrimaryLabel">Tải cho Windows</span>
@@ -942,7 +1033,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         </div>
       </div>
 
-      <!-- Compact 50.65% floating Desktop + iPhone resting flush on bottom seam -->
+      <!-- Compact floating Desktop (with icon rail) + Titanium iPhone resting flush on bottom seam -->
       <div class="hero-devices">
         <div class="desk-win">
           <div class="desk-top">
@@ -951,63 +1042,121 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
             <span></span>
           </div>
           <div class="desk-split">
+            <!-- Narrow far-left icon rail -->
+            <div class="desk-rail" aria-hidden="true">
+              <div class="desk-rail-group">
+                <span class="rail-ico active">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </span>
+                <span class="rail-ico">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <span class="rail-ico">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <span class="rail-ico">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/></svg>
+                </span>
+              </div>
+              <div class="desk-rail-group">
+                <span class="rail-ico">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+                </span>
+                <span class="rail-ico">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                </span>
+              </div>
+            </div>
+
+            <!-- Harness sidebar -->
             <aside class="desk-sidebar" aria-label="AI Harnesses">
               <div>
                 <div class="desk-side-head">
                   <span>NekoHub</span>
-                  <span style="color:#9ca3af;">+</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </div>
-                <div class="desk-side-sub">Harness</div>
+                <div class="desk-side-sub">Phiên chạy</div>
                 <div class="desk-side-list">
                   <button type="button" class="desk-nav-row" data-harness="antigravity" data-active="true">
-                    <span class="desk-nav-dot"></span><span>Antigravity</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9h6v6H9z"/></svg>
+                    <span>NekoHub</span>
+                  </button>
+                  <button type="button" class="desk-nav-row" data-harness="antigravity" data-active="false">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 21h4l4-9 4 9h4L12 3z"/></svg>
+                    <span>Antigravity</span>
                   </button>
                   <button type="button" class="desk-nav-row" data-harness="claude" data-active="false">
-                    <span class="desk-nav-dot"></span><span>Claude Code</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20m-4.9-7.1-10.2 10.2m0-10.2 10.2 10.2"/></svg>
+                    <span>Claude Code</span>
                   </button>
                   <button type="button" class="desk-nav-row" data-harness="codex" data-active="false">
-                    <span class="desk-nav-dot"></span><span>Codex</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    <span>Codex</span>
                   </button>
                   <button type="button" class="desk-nav-row" data-harness="opencode" data-active="false">
-                    <span class="desk-nav-dot"></span><span>OpenCode</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    <span>OpenCode</span>
                   </button>
                 </div>
               </div>
               <div class="desk-side-bottom">
-                <span>Cài đặt</span>
-                <span>Trợ giúp</span>
+                <span class="desk-side-foot-row">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                  <span>Cài đặt</span>
+                </span>
+                <span class="desk-side-foot-row">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span>Trợ giúp</span>
+                </span>
               </div>
             </aside>
 
+            <!-- Chat canvas -->
             <div class="desk-chat">
               <div class="desk-chat-head">
-                <div>
-                  <strong id="deskAgentName">NekoHub Desktop</strong>
-                  <span style="margin-left:6px;" id="deskModelTag">Gemini 4 Neon · Sâu</span>
+                <div class="desk-chat-title-wrap">
+                  <strong>NekoHub Desktop</strong>
+                  <span id="deskModelTag">Antigravity · Gemini 4 Neon</span>
                 </div>
-                <span id="deskSyncState">● Trực tuyến</span>
+                <div class="desk-chat-tools" aria-hidden="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                </div>
               </div>
 
               <div class="desk-bubbles">
                 <div class="desk-user-msg" id="deskUserMsg">
                   Kiểm tra lại xác thực phiên trên máy chủ và chạy toàn bộ kiểm thử tự động giúp mình nhé.
                 </div>
-                <div class="desk-bot-msg">
+                <div class="desk-bot-wrap">
                   <div class="desk-bot-head">
-                    <img src="/neko-peek.png" width="16" height="16" alt="" />
+                    <img src="/neko-peek.png" width="15" height="15" alt="" />
                     <span>NekoHub Desktop</span>
                   </div>
-                  <div id="deskBotIntro">Đã kiểm tra luồng xác thực và chuẩn bị chạy bộ kiểm thử:</div>
-                  <ol class="desk-bot-steps" id="deskBotSteps">
-                    <li>Cập nhật xác minh token cục bộ (+42 -8)</li>
-                    <li>Chạy kiểm thử tích hợp trên máy tính của bạn</li>
-                  </ol>
+                  <div class="desk-bot-card">
+                    <div id="deskBotIntro">Đã kiểm tra luồng xác thực và chuẩn bị chạy bộ kiểm thử:</div>
+                    <ol class="desk-bot-steps" id="deskBotSteps">
+                      <li>Cập nhật xác minh token cục bộ (+42 -8)</li>
+                      <li>Chạy kiểm thử tích hợp trên máy tính của bạn</li>
+                    </ol>
+                  </div>
                 </div>
               </div>
 
-              <div class="desk-input-bar">
-                <span>Nhập tin nhắn...</span>
-                <span class="desk-send-dot" aria-hidden="true">↑</span>
+              <div class="desk-composer-box">
+                <span class="desk-composer-ph">Nhập tin nhắn...</span>
+                <div class="desk-composer-bar">
+                  <div class="desk-composer-icons" aria-hidden="true">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                  </div>
+                  <span class="desk-send-dot" aria-hidden="true">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -1015,39 +1164,44 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
 
         <div class="hero-connector" aria-hidden="true"></div>
 
+        <!-- Titanium-bezel iPhone with genuine SVG iOS status bar -->
         <div class="phone-win">
           <div class="phone-status-bar">
             <span>9:41</span>
             <div class="phone-island" aria-hidden="true"></div>
-            <span class="phone-signal">5G 100</span>
+            <div class="phone-sys-icons" aria-hidden="true">
+              <svg width="11" height="8" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="6" width="2.2" height="4" rx="0.6"/><rect x="3.5" y="4" width="2.2" height="6" rx="0.6"/><rect x="7" y="2" width="2.2" height="8" rx="0.6"/><rect x="10.5" y="0" width="2.2" height="10" rx="0.6"/></svg>
+              <svg width="10" height="8" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 4.2a10.5 10.5 0 0 1 14 0"/><path d="M3.8 7.2a6.5 6.5 0 0 1 8.4 0"/><circle cx="8" cy="10.2" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="14" height="8" viewBox="0 0 20 10" fill="none"><rect x="0.8" y="1" width="16" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.8" width="12.4" height="4.4" rx="0.9" fill="currentColor"/><rect x="17.8" y="3.3" width="1.6" height="3.4" rx="0.6" fill="currentColor"/></svg>
+            </div>
           </div>
           <div class="phone-nav">
-            <span>‹ Phiên</span>
-            <span id="phoneTopTitle">Antigravity</span>
-            <span>•••</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <div class="phone-nav-center">
+              <strong id="phoneTopTitle">NekoHub</strong>
+              <span id="deskSyncState">Trực tuyến</span>
+            </div>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </div>
 
           <div class="phone-agent-row">
-            <img src="/neko-peek.png" width="15" height="15" alt="" />
+            <img src="/neko-peek.png" width="14" height="14" alt="" />
             <span id="phoneAgentLbl">Antigravity</span>
           </div>
-          <div class="phone-bubble" id="phoneMsg1">
-            Đã cập nhật xác thực phiên. Cần bạn duyệt lệnh chạy kiểm thử trên PC.
+          <div class="phone-bubble right" id="phoneMsg1">
+            Kiểm tra xác thực phiên và chạy bộ test auth.spec.ts trên PC.
           </div>
 
           <div class="phone-agent-row">
-            <img src="/neko-peek.png" width="15" height="15" alt="" />
+            <img src="/neko-peek.png" width="14" height="14" alt="" />
             <span>NekoHub Desktop</span>
           </div>
-          <div class="phone-bubble dark-reply">
-            <div id="phoneMsg2" style="margin-bottom:6px;">
-              <strong>pnpm test -- auth.spec.ts</strong><br />
-              Đồng bộ trực tiếp từ desktop-pllo4hg.
-            </div>
-            <button type="button" class="phone-action-chip" id="phoneActionBtn" data-approved="false">
-              Cho phép chạy
-            </button>
+          <div class="phone-bubble" id="phoneMsg2">
+            Đã cập nhật xác minh token (+42 -8) và đồng bộ trực tiếp về iPhone.
           </div>
+          <button type="button" class="phone-bubble interactive" id="phoneActionBtn" data-approved="false" style="text-align:left;width:100%;">
+            Chạy kiểm thử <strong>pnpm test</strong> trên desktop-pllo4hg — chạm để duyệt.
+          </button>
         </div>
       </div>
     </section>
@@ -1063,9 +1217,17 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
             </div>
             <div class="flow-row" aria-label="PC kết nối Relay tới iPhone">
               <span class="flow-pill">PC</span>
-              <span class="flow-arrow" aria-hidden="true">↔</span>
+              <svg class="flow-arrow-svg" width="18" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="2" y1="6" x2="18" y2="6" />
+                <polyline points="5.5 2.5 2 6 5.5 9.5" />
+                <polyline points="14.5 2.5 18 6 14.5 9.5" />
+              </svg>
               <span class="flow-pill">Relay</span>
-              <span class="flow-arrow" aria-hidden="true">↔</span>
+              <svg class="flow-arrow-svg" width="18" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="2" y1="6" x2="18" y2="6" />
+                <polyline points="5.5 2.5 2 6 5.5 9.5" />
+                <polyline points="14.5 2.5 18 6 14.5 9.5" />
+              </svg>
               <span class="flow-pill">iPhone</span>
             </div>
           </article>
@@ -1092,10 +1254,10 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
             <div class="mini-setup" aria-label="Cửa sổ cài đặt NekoHubSetup.exe">
               <div class="mini-setup-head">
                 <span>NekoHubSetup.exe</span>
-                <span aria-hidden="true">×</span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </div>
               <div class="mini-setup-body">
-                <img src="/neko-peek.png" width="38" height="38" alt="" />
+                <img src="/neko-peek.png" width="40" height="40" alt="" />
                 <div class="mini-setup-info">
                   <div class="mini-setup-top">
                     <span id="miniSetupText">Đang cài đặt...</span>
@@ -1112,10 +1274,10 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       </div>
     </section>
 
-    <!-- ── Section 3: Dark Contrast Band (#101115 + 38.4% Card) ────────── -->
+    <!-- ── Section 3: Dark Contrast Band (#0F1014 + Top-Lit 38.5% Card) ── -->
     <section class="cloud-band" id="cloud">
       <div class="cloud-card">
-        <img class="cloud-mascot" src="/neko-peek.png" width="58" height="58" alt="NekoHub" />
+        <img class="cloud-mascot" src="/neko-peek.png" width="68" height="68" alt="NekoHub" />
         <h2>Chào mừng đến với NekoHub</h2>
         <p class="cloud-sub" id="cloudSub">Thiết bị đang kết nối</p>
 
@@ -1145,7 +1307,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     </section>
   </main>
 
-  <!-- ── Section 4: Sunlit Editorial Footer + Full-Height Debossed NekoHub ─ -->
+  <!-- ── Section 4: Sunlit Paper Footer + True Carved Inner-Shadow NekoHub ─ -->
   <footer class="site-footer">
     <div class="rail">
       <div class="footer-grid">
@@ -1188,26 +1350,41 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       <div class="monument-rail">
         <svg class="monument-svg" viewBox="0 0 1120 264" preserveAspectRatio="xMinYMax meet">
           <defs>
-            <filter id="nekoLetterpress" x="-3%" y="-10%" width="106%" height="125%">
-              <feDropShadow dx="0" dy="2.2" stdDeviation="0.5" flood-color="#ffffff" flood-opacity="0.95" />
-              <feDropShadow dx="0" dy="-1.8" stdDeviation="1.2" flood-color="#111114" flood-opacity="0.11" />
+            <!-- True carved letterpress inner-shadow filter (Poke.com / Apple industrial craft) -->
+            <filter id="nekoCarved" x="-4%" y="-10%" width="108%" height="130%">
+              <!-- Sunlit crisp white bottom catchlight -->
+              <feDropShadow in="SourceGraphic" dx="0" dy="2.2" stdDeviation="0.5" flood-color="#ffffff" flood-opacity="0.96" result="litBase" />
+              <!-- Invert glyph alpha to cast recessed shadow INWARD from top edge -->
+              <feFlood flood-color="#18181b" flood-opacity="0.22" result="recessTint" />
+              <feComposite in="recessTint" in2="SourceAlpha" operator="out" result="invMask" />
+              <feOffset in="invMask" dx="0" dy="4.2" result="shiftedMask" />
+              <feGaussianBlur in="shiftedMask" stdDeviation="2.8" result="softMask" />
+              <feComposite in="softMask" in2="SourceAlpha" operator="in" result="innerShadow" />
+              <!-- Subtle crisp inner top edge bevel -->
+              <feFlood flood-color="#18181b" flood-opacity="0.12" result="bevelTint" />
+              <feComposite in="bevelTint" in2="SourceAlpha" operator="out" result="invBevel" />
+              <feOffset in="invBevel" dx="0" dy="1.4" result="shiftedBevel" />
+              <feComposite in="shiftedBevel" in2="SourceAlpha" operator="in" result="innerBevel" />
+              <feMerge>
+                <feMergeNode in="litBase" />
+                <feMergeNode in="innerShadow" />
+                <feMergeNode in="innerBevel" />
+              </feMerge>
             </filter>
           </defs>
           <text
             x="0"
             y="246"
             font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-            font-size="252"
+            font-size="250"
             font-weight="700"
-            letter-spacing="-7"
+            letter-spacing="-7.5"
             fill="var(--deboss-fill)"
-            stroke="var(--deboss-stroke)"
-            stroke-width="1.6"
-            filter="url(#nekoLetterpress)"
+            filter="url(#nekoCarved)"
           >NekoHub</text>
         </svg>
       </div>
-      <img class="monument-neko" src="/neko-peek.png" width="396" height="396" alt="" />
+      <img class="monument-neko" src="/neko-peek.png" width="398" height="398" alt="" />
     </div>
   </footer>
 
@@ -1229,43 +1406,46 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       if (hpc) hpc.setAttribute('href', ctaHref);
       if (hpl) hpl.textContent = ctaLabel;
 
-      // Interactive Harness switching directly inside the Desktop sidebar
       var HARNESS_SCENES = {
         antigravity: {
           title: 'Antigravity',
-          model: 'Gemini 4 Neon · Sâu',
+          model: 'Antigravity · Gemini 4 Neon',
           prompt: 'Kiểm tra lại xác thực phiên trên máy chủ và chạy toàn bộ kiểm thử tự động giúp mình nhé.',
           intro: 'Đã kiểm tra luồng xác thực và chuẩn bị chạy bộ kiểm thử:',
           steps: ['Cập nhật xác minh token cục bộ (+42 -8)', 'Chạy kiểm thử tích hợp trên máy tính của bạn'],
-          p1: 'Đã cập nhật xác thực phiên. Cần bạn duyệt lệnh chạy kiểm thử trên PC.',
-          cmd: 'pnpm test -- auth.spec.ts'
+          p1: 'Kiểm tra xác thực phiên và chạy bộ test auth.spec.ts trên PC.',
+          p2: 'Đã cập nhật xác minh token (+42 -8) và đồng bộ trực tiếp về iPhone.',
+          cmd: 'Chạy kiểm thử <strong>pnpm test</strong> trên desktop-pllo4hg — chạm để duyệt.'
         },
         claude: {
           title: 'Claude Code',
-          model: 'Claude Opus 4.6',
+          model: 'Claude Code · Opus 4.6',
           prompt: 'Rà soát toàn bộ module đồng bộ Rust và viết thêm unit test chống lặp phản hồi.',
           intro: 'Đã hoàn tất phân tích concurrency trong gravity-core:',
-          steps: ['Thêm bộ đối chiếu đa bước live_item_covered_by_disk', 'Chạy cargo test --workspace (23/23 pass)'],
-          p1: 'Claude Code đã vá xong sync.rs và chờ bạn duyệt chạy test.',
-          cmd: 'cargo test --workspace'
+          steps: ['Thêm đối chiếu đa bước live_item_covered_by_disk', 'Chạy cargo test --workspace (23/23 pass)'],
+          p1: 'Rà soát concurrency trong gravity-core và chạy unit test.',
+          p2: 'Claude Code đã vá xong sync.rs và đẩy toàn bộ thay đổi vào workspace.',
+          cmd: 'Chạy <strong>cargo test --workspace</strong> — chạm để duyệt.'
         },
         codex: {
           title: 'Codex',
-          model: 'GPT-5.3 Codex',
+          model: 'Codex · GPT-5.3',
           prompt: 'Tối ưu tốc độ build release-fast và đóng gói bộ cài NekoHubSetup.exe.',
           intro: 'Đã tối ưu cấu hình biên dịch và kiểm tra kích thước nhị phân:',
           steps: ['Biên dịch NekoHubSetup.exe GDI+ (333 KB)', 'Xác nhận thanh tiến trình đơn điệu 0% → 100%'],
-          p1: 'Codex đã build xong NekoHubSetup.exe và sẵn sàng kiểm chứng.',
-          cmd: 'cargo build --release -p gravity-setup'
+          p1: 'Đóng gói bộ cài NekoHubSetup.exe và kiểm tra thanh tiến trình.',
+          p2: 'Codex đã build xong NekoHubSetup.exe (333 KB) sẵn sàng kiểm chứng.',
+          cmd: 'Chạy <strong>cargo build --release</strong> — chạm để duyệt.'
         },
         opencode: {
           title: 'OpenCode',
-          model: 'OpenCode Local',
+          model: 'OpenCode · Local',
           prompt: 'Quét các file cấu hình và kiểm tra trạng thái cổng cục bộ 7420.',
           intro: 'Đã rà soát trạng thái dịch vụ nền trên máy tính:',
           steps: ['Cổng cục bộ 127.0.0.1:7420 trả về HTTP 200', 'Đường hầm Cloudflare hoạt động ổn định'],
-          p1: 'OpenCode xác nhận toàn bộ dịch vụ đang chạy ổn định.',
-          cmd: 'nekohub status'
+          p1: 'Kiểm tra sức khỏe dịch vụ nền NekoHub và tunnel.',
+          p2: 'OpenCode xác nhận toàn bộ dịch vụ đang trực tuyến 100%.',
+          cmd: 'Chạy <strong>nekohub status</strong> — chạm để duyệt.'
         }
       };
 
@@ -1281,14 +1461,13 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
           document.getElementById('deskBotIntro').textContent = sc.intro;
           var ul = document.getElementById('deskBotSteps');
           ul.innerHTML = sc.steps.map(function (t) { return '<li>' + t + '</li>'; }).join('');
-          document.getElementById('phoneTopTitle').textContent = sc.title;
           document.getElementById('phoneAgentLbl').textContent = sc.title;
           document.getElementById('phoneMsg1').textContent = sc.p1;
-          document.getElementById('phoneMsg2').innerHTML = '<strong>' + sc.cmd + '</strong><br />Đồng bộ trực tiếp từ desktop-pllo4hg.';
+          document.getElementById('phoneMsg2').textContent = sc.p2;
           var ab = document.getElementById('phoneActionBtn');
           ab.setAttribute('data-approved', 'false');
-          ab.textContent = 'Cho phép chạy';
-          document.getElementById('deskSyncState').textContent = '● Trực tuyến';
+          ab.innerHTML = sc.cmd;
+          document.getElementById('deskSyncState').textContent = 'Trực tuyến';
         });
       });
 
@@ -1296,16 +1475,15 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         var done = this.getAttribute('data-approved') === 'true';
         if (done) {
           this.setAttribute('data-approved', 'false');
-          this.textContent = 'Cho phép chạy';
-          document.getElementById('deskSyncState').textContent = '● Trực tuyến';
+          this.innerHTML = 'Chạy kiểm thử <strong>pnpm test</strong> trên desktop-pllo4hg — chạm để duyệt.';
+          document.getElementById('deskSyncState').textContent = 'Trực tuyến';
         } else {
           this.setAttribute('data-approved', 'true');
-          this.textContent = '✓ Đã duyệt · Đang chạy';
-          document.getElementById('deskSyncState').textContent = '✓ Đã duyệt từ iPhone';
+          this.textContent = '✓ Đã duyệt từ iPhone · Đang chạy kiểm thử';
+          document.getElementById('deskSyncState').textContent = 'Đã duyệt từ iPhone';
         }
       });
 
-      // Live device hydration when visitor already has a Cloud Relay session cookie
       function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
