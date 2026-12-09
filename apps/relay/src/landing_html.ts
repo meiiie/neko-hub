@@ -1,4 +1,10 @@
-import { renderMotionChrome } from './shared_chrome';
+import {
+  DEFAULT_SITE_META,
+  type SiteMeta,
+  formatStarCount,
+  renderGitHubStarPill,
+  renderMotionChrome,
+} from './shared_chrome';
 
 /**
  * High-craft 1:1 optical implementation of Concept 3 ("Full-Page Blueprint")
@@ -16,9 +22,14 @@ import { renderMotionChrome } from './shared_chrome';
  * - Footer: tactile warm sunlit `#F4F3EF` paper texture, 4-column rail, true SVG inner-shadow
  *   carved letterpress `NekoHub` wordmark, and corner-peeking 3D Neko Peek mascot
  */
-export function renderLandingHtml(origin: string, scriptNonce = ''): string {
+export function renderLandingHtml(
+  origin: string,
+  scriptNonce = '',
+  meta: SiteMeta = DEFAULT_SITE_META
+): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
+  const mobStars = formatStarCount(meta.stars);
 
   return `<!doctype html>
 <html lang="vi">
@@ -1104,6 +1115,40 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     }
     .neko-top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
 
+    .gh-star-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #e2e4eb;
+      background: #ffffff;
+      color: #27272a;
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 180ms var(--ease), transform 140ms var(--ease-spring);
+    }
+    .gh-star-ic { color: #eab308; transition: transform 240ms var(--ease-spring); }
+    .gh-star-count {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #f4f4f7;
+      border: 1px solid #e9eaef;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #3f404c;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .gh-star-pill:hover { border-color: #d0d3de; background: #fafafc; box-shadow: 0 4px 12px -6px rgba(17, 24, 39, 0.14); }
+      .gh-star-pill:hover .gh-star-ic { transform: scale(1.2) rotate(-12deg); }
+    }
+    @media (max-width: 960px) { .header-right .gh-star-pill { display: none; } }
+
     @media (max-width: 720px) {
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .footer-monument { height: 104px; }
@@ -1141,6 +1186,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       </nav>
 
       <div class="header-right">
+        ${renderGitHubStarPill(meta)}
         <a class="btn btn-primary btn-header" id="headerCta" href="/dl/setup">Tải cho Windows</a>
         <button type="button" class="mobile-menu-btn" popovertarget="mobile-nav" aria-label="Mở menu">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -1473,14 +1519,14 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
           <ul>
             <li><a href="/docs">Tài liệu</a></li>
             <li><a href="/docs#install">Hướng dẫn</a></li>
-            <li><a href="https://github.com/meiiie/neko-hub" target="_blank" rel="noopener">Cộng đồng</a></li>
+            <li><a href="https://github.com/meiiie/neko-hub" target="_blank" rel="noopener">GitHub${mobStars ? ` (★ ${mobStars})` : ''}</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h3>Neko Core</h3>
           <ul>
             <li><a href="/docs#blog">Blog</a></li>
-            <li><a href="/app">Liên hệ</a></li>
+            <li><a href="${meta.releaseUrl}" target="_blank" rel="noopener">Phát hành ${meta.version}</a></li>
           </ul>
         </div>
       </div>

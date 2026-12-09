@@ -1,7 +1,9 @@
 import {
-  NEKO_RELEASE_VERSION,
+  DEFAULT_SITE_META,
   SHARED_CHROME_CSS,
   SHARED_FONT_LINKS,
+  type SiteMeta,
+  renderGitHubStarPill,
   renderMotionChrome,
   renderSiteFooter,
   renderSiteHeader,
@@ -16,9 +18,15 @@ import {
  * - Collapsible CLI 1-liner (`<details>`) + 3 numbered 15-second setup step cards
  * - Shared sunlit `#F4F3EF` carved letterpress `NekoHub` footer
  */
-export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
+export function renderDownloadHtml(
+  origin: string,
+  scriptNonce = '',
+  meta: SiteMeta = DEFAULT_SITE_META
+): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
+  const ver = meta.version;
+  const sizeKb = meta.setupSizeKb;
 
   return `<!doctype html>
 <html lang="vi">
@@ -27,8 +35,8 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Tải xuống NekoHub ${NEKO_RELEASE_VERSION} cho Windows, macOS, Linux và iPhone. Cài ẩn 1 chạm không cần dòng lệnh." />
-  <title>Tải xuống NekoHub — ${NEKO_RELEASE_VERSION}</title>
+  <meta name="description" content="Tải xuống NekoHub ${ver} cho Windows, macOS, Linux và iPhone. Cài ẩn 1 chạm không cần dòng lệnh." />
+  <title>Tải xuống NekoHub — ${ver}</title>
   ${SHARED_FONT_LINKS}
   <style>
     ${SHARED_CHROME_CSS}
@@ -349,6 +357,31 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       color: #70727e;
     }
 
+    .oss-banner {
+      margin-top: 22px;
+      padding: 18px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .oss-banner-copy strong {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 650;
+      color: #111114;
+      letter-spacing: -0.015em;
+    }
+    .oss-banner-copy span {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      color: #6e707c;
+    }
     @media (max-width: 900px) {
       .dl-card { grid-template-columns: 1fr; }
     }
@@ -363,16 +396,16 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
   </style>
 </head>
 <body>
-  ${renderSiteHeader('download', { label: 'Mở cổng Cloud', href: '/app', variant: 'primary' })}
+  ${renderSiteHeader('download', { label: 'Mở cổng Cloud', href: '/app', variant: 'primary' }, meta)}
 
   <main class="dl-main">
     <div class="rail">
       <div class="dl-head">
         <div class="dl-title-group">
           <h1>Tải xuống NekoHub</h1>
-          <span class="ver-pill">${NEKO_RELEASE_VERSION}</span>
+          <a class="ver-pill" href="${meta.releaseUrl}" target="_blank" rel="noopener" title="Đồng bộ tự động từ GitHub Releases">${ver}</a>
         </div>
-        <a class="btn btn-secondary prev-rel-btn" href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noopener">
+        <a class="btn btn-secondary prev-rel-btn" href="${meta.repoUrl}/releases" target="_blank" rel="noopener">
           Xem bản phát hành cũ
         </a>
       </div>
@@ -401,7 +434,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
               </a>
               <a class="btn btn-secondary btn-dl" href="/dl/windows">Tệp thực thi độc lập (.exe)</a>
             </div>
-            <div class="dl-meta">Windows 10/11 (64-bit) · 333 KB · Tự động khởi chạy nền</div>
+            <div class="dl-meta">Windows 10/11 (64-bit) · ${sizeKb} KB · Tự động khởi chạy nền &amp; nhận bản mới nhất từ GitHub</div>
 
             <details class="cli-acc">
               <summary>
@@ -567,7 +600,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
         <div class="step-tile" data-reveal data-spotlight style="--stagger:0;">
           <span class="step-num">01</span>
           <strong>Tải NekoHubSetup.exe</strong>
-          <span>Gói cài gọn nhẹ 333 KB, không kèm quảng cáo hay bước cấu hình thừa.</span>
+          <span>Gói cài gọn nhẹ ${sizeKb} KB có logo Neko Peek chuẩn, không kèm quảng cáo hay bước cấu hình thừa.</span>
         </div>
         <div class="step-tile" data-reveal data-spotlight style="--stagger:1;">
           <span class="step-num">02</span>
@@ -580,10 +613,20 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
           <span>Đăng nhập Cloud hoặc quét mã QR cục bộ để điều khiển AI từ mọi nơi.</span>
         </div>
       </div>
+      <div class="oss-banner" data-reveal data-spotlight>
+        <div class="oss-banner-copy">
+          <strong>Mã nguồn mở 100% trên GitHub (${ver})</strong>
+          <span>Phiên bản tự động đồng bộ theo GitHub Releases. Nếu NekoHub giúp ích cho bạn, tặng dự án 1 ★ nhé!</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          ${renderGitHubStarPill(meta, 'Tặng sao trên GitHub')}
+          <a class="btn btn-secondary" style="height:36px;padding:0 13px;font-size:12.5px;" href="${meta.releaseUrl}" target="_blank" rel="noopener">Ghi chú phát hành →</a>
+        </div>
+      </div>
     </div>
   </main>
 
-  ${renderSiteFooter()}
+  ${renderSiteFooter(meta)}
 
   <script nonce="${safeNonce}">
     (function () {

@@ -1,7 +1,10 @@
 import {
-  NEKO_RELEASE_VERSION,
+  DEFAULT_SITE_META,
   SHARED_CHROME_CSS,
   SHARED_FONT_LINKS,
+  type SiteMeta,
+  formatStarCount,
+  renderGitHubStarPill,
   renderMotionChrome,
 } from './shared_chrome';
 
@@ -11,9 +14,16 @@ import {
  * instant keyboard search, calm technical writing) with our locked Concept 3 Paper Light
  * design system (`docs_page_concept`).
  */
-export function renderDocsHtml(origin: string, scriptNonce = ''): string {
+export function renderDocsHtml(
+  origin: string,
+  scriptNonce = '',
+  meta: SiteMeta = DEFAULT_SITE_META
+): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
+  const ver = meta.version;
+  const sizeKb = meta.setupSizeKb;
+  const mobStars = formatStarCount(meta.stars);
 
   return `<!doctype html>
 <html lang="vi">
@@ -22,7 +32,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Tài liệu chính thức và hướng dẫn vận hành NekoHub ${NEKO_RELEASE_VERSION}: cài đặt, Antigravity, Claude Code, Codex, Zero-Trust Relay và khắc phục sự cố." />
+  <meta name="description" content="Tài liệu chính thức và hướng dẫn vận hành NekoHub ${ver}: cài đặt, Antigravity, Claude Code, Codex, Zero-Trust Relay và khắc phục sự cố." />
   <title>Tài liệu &amp; Hướng dẫn — NekoHub</title>
   ${SHARED_FONT_LINKS}
   <style>
@@ -693,6 +703,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
     @media (max-width: 1120px) {
       :root { --sidebar-w: 224px; }
       .docs-header-inner { grid-template-columns: auto minmax(180px, 320px) auto; justify-content: space-between; }
+      .docs-header-right .gh-star-pill { display: none; }
       .docs-shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
       .docs-toc { display: none; }
     }
@@ -738,6 +749,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
         <a href="/">Trang chủ</a>
         <span class="nav-dot" aria-hidden="true">·</span>
         <a href="/download">Tải xuống</a>
+        ${renderGitHubStarPill(meta)}
         <a class="btn btn-primary btn-header" href="/app">Mở cổng Cloud</a>
         <button type="button" class="mobile-menu-btn" popovertarget="docs-mobile-nav" aria-label="Mở menu tài liệu">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -749,10 +761,11 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
     <nav id="docs-mobile-nav" popover="auto" aria-label="Điều hướng tài liệu di động" style="margin:0;inset:64px 16px auto 16px;width:auto;padding:12px;border-radius:14px;border:1px solid #e7e8ec;background:#fff;box-shadow:0 24px 50px -14px rgba(17,24,39,.18);">
       <ul style="list-style:none;margin:0;padding:0;display:grid;gap:4px;">
         <li><a href="/" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">Trang chủ</a></li>
-        <li><a href="/download" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">Tải xuống</a></li>
+        <li><a href="/download" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">Tải xuống (${ver})</a></li>
         <li><a href="#install" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">Cài đặt nhanh</a></li>
         <li><a href="#harnesses" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">AI Harnesses</a></li>
         <li><a href="#blog" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">Playbooks &amp; Blog</a></li>
+        <li><a href="${meta.repoUrl}" target="_blank" rel="noopener" style="display:flex;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;">★ GitHub (${mobStars ? `${mobStars} sao` : 'meiiie/neko-hub'})</a></li>
         <li style="margin-top:6px;"><a class="btn btn-primary" href="/app" style="width:100%;height:38px;">Mở cổng Cloud</a></li>
       </ul>
     </nav>
@@ -843,7 +856,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       <section class="doc-section" id="install">
         <h2>Cài đặt nhanh</h2>
         <p>
-          Chọn hệ điều hành trên máy tính của bạn. Trình cài đặt tự động tải nhị phân mới nhất (${NEKO_RELEASE_VERSION}), đăng ký dịch vụ chạy nền khi khởi động máy và mở sẵn bảng điều khiển tại <code class="inline-code">http://127.0.0.1:7420</code>.
+          Chọn hệ điều hành trên máy tính của bạn. Trình cài đặt tự động tải nhị phân mới nhất (${ver}), đăng ký dịch vụ chạy nền khi khởi động máy và mở sẵn bảng điều khiển tại <code class="inline-code">http://127.0.0.1:7420</code>.
         </p>
 
         <div class="os-tabs" role="tablist" aria-label="Hệ điều hành cài đặt">
@@ -859,7 +872,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
           </div>
           <div class="callout">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-            <div><strong>Mẹo:</strong> Khuyên dùng <a href="/dl/setup" style="text-decoration:underline;font-weight:600;">NekoHubSetup.exe</a> (333 KB) để cài ẩn 1 chạm không cần mở PowerShell.</div>
+            <div><strong>Mẹo:</strong> Khuyên dùng <a href="/dl/setup" style="text-decoration:underline;font-weight:600;">NekoHubSetup.exe</a> (${sizeKb} KB) để cài ẩn 1 chạm không cần mở PowerShell.</div>
           </div>
         </div>
 
@@ -954,7 +967,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
         <h3>1. Ô chọn mô hình đứng mãi ở "Đang tải mô hình..."</h3>
         <p>Kiểm tra <code class="inline-code">agy --version</code> trong Terminal. Nếu thiếu <code class="inline-code">agy.exe</code>, chạy lệnh cài Antigravity CLI ở mục trên rồi khởi động lại tác vụ <code class="inline-code">NekoHub-Server</code>.</p>
         <h3>2. Điện thoại báo mất kết nối sau khi ngủ máy</h3>
-        <p>Từ bản ${NEKO_RELEASE_VERSION}, tác vụ nền <code class="inline-code">NekoHub-Server</code> trên Windows được cấu hình tự động khởi động lại (<code class="inline-code">RestartCount = 999</code>) và không dừng khi chuyển sang dùng pin.</p>
+        <p>Từ bản ${ver}, tác vụ nền <code class="inline-code">NekoHub-Server</code> trên Windows được cấu hình tự động khởi động lại (<code class="inline-code">RestartCount = 999</code>) và không dừng khi chuyển sang dùng pin.</p>
       </section>
 
       <!-- claude.dev-inspired Technical Playbooks & Engineering Articles Index -->
@@ -997,8 +1010,12 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       </section>
 
       <div class="docs-foot-note">
-        <span>made by Neko Core · NekoHub ${NEKO_RELEASE_VERSION}</span>
-        <span><a href="/download" style="text-decoration:underline;">Tải xuống</a> · <a href="/app" style="text-decoration:underline;">Cổng Cloud</a></span>
+        <span>made by Neko Core · NekoHub ${ver}</span>
+        <span style="display:inline-flex;align-items:center;gap:10px;">
+          <a href="${meta.repoUrl}" target="_blank" rel="noopener" style="text-decoration:underline;">GitHub${mobStars ? ` ★ ${mobStars}` : ''}</a> ·
+          <a href="/download" style="text-decoration:underline;">Tải xuống</a> ·
+          <a href="/app" style="text-decoration:underline;">Cổng Cloud</a>
+        </span>
       </div>
     </main>
 

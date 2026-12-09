@@ -6,6 +6,7 @@ import { renderDownloadHtml } from './download_html';
 import { renderLandingHtml } from './landing_html';
 import { NEKO_PEEK_PNG_BASE64 } from './neko_peek_asset';
 import { renderPortalHtml } from './portal_html';
+import { DEFAULT_SITE_META, type SiteMeta } from './shared_chrome';
 
 export { AccountsDO, DeviceRelayDO };
 
@@ -17,6 +18,95 @@ export interface Env {
 const SESSION_COOKIE = 'neko_relay_session';
 const GITHUB_REPO = 'meiiie/neko-hub';
 const RELEASE_BASE = `https://github.com/${GITHUB_REPO}/releases/latest/download`;
+const META_CACHE_URL = 'https://internal.nekohub.cache/github-meta-v1';
+
+async function fetchGitHubMeta(ctx: ExecutionContext): Promise<SiteMeta> {
+  const cache = caches.default;
+  const cacheReq = new Request(META_CACHE_URL);
+  try {
+    const cached = await cache.match(cacheReq);
+    if (cached) {
+      const data = (await cached.json()) as Partial<SiteMeta>;
+      if (data && typeof data.version === 'string') {
+        return { ...DEFAULT_SITE_META, ...data };
+      }
+    }
+  } catch {
+    // ignore cache read errors
+  }
+
+  const ghHeaders = {
+    'user-agent': 'NekoHub-Relay/2.19 (+https://nekohub.holilihu.online)',
+    accept: 'application/vnd.github+json',
+  };
+
+  let version = DEFAULT_SITE_META.version;
+  let stars: number | null = DEFAULT_SITE_META.stars;
+  let setupSizeKb = DEFAULT_SITE_META.setupSizeKb;
+  let releaseUrl = DEFAULT_SITE_META.releaseUrl;
+
+  try {
+    const [repoRes, relRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+        headers: ghHeaders,
+        signal: AbortSignal.timeout(2500),
+      }).catch(() => null),
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+        headers: ghHeaders,
+        signal: AbortSignal.timeout(2500),
+      }).catch(() => null),
+    ]);
+
+    if (repoRes && repoRes.ok) {
+      const repoJson = (await repoRes.json().catch(() => null)) as { stargazers_count?: number } | null;
+      if (repoJson && typeof repoJson.stargazers_count === 'number') {
+        stars = repoJson.stargazers_count;
+      }
+    }
+
+    if (relRes && relRes.ok) {
+      const relJson = (await relRes.json().catch(() => null)) as {
+        tag_name?: string;
+        html_url?: string;
+        assets?: Array<{ name?: string; size?: number }>;
+      } | null;
+      if (relJson?.tag_name && /^v?\d+\.\d+/i.test(relJson.tag_name)) {
+        version = relJson.tag_name.startsWith('v') ? relJson.tag_name : `v${relJson.tag_name}`;
+      }
+      if (relJson?.html_url && relJson.html_url.startsWith('https://github.com/')) {
+        releaseUrl = relJson.html_url;
+      }
+      const setupAsset = relJson?.assets?.find((a) => a.name === 'NekoHubSetup.exe');
+      if (setupAsset && typeof setupAsset.size === 'number' && setupAsset.size > 0) {
+        setupSizeKb = Math.max(1, Math.round(setupAsset.size / 1024));
+      }
+    }
+  } catch {
+    // Graceful fallback to DEFAULT_SITE_META
+  }
+
+  const meta: SiteMeta = {
+    version,
+    stars,
+    setupSizeKb,
+    repoUrl: DEFAULT_SITE_META.repoUrl,
+    releaseUrl,
+  };
+
+  try {
+    const resp = new Response(JSON.stringify(meta), {
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'public, max-age=300, s-maxage=300',
+      },
+    });
+    ctx.waitUntil(cache.put(cacheReq, resp));
+  } catch {
+    // ignore cache write errors
+  }
+
+  return meta;
+}
 
 function parseCookie(header: string | null, name: string): string | null {
   if (!header) return null;
@@ -331,7 +421,7 @@ function renderWindowsSetupCmd(origin: string, setupKey: string): string {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
     const accounts = env.ACCOUNTS.getByName('global');
@@ -342,6 +432,13 @@ export default {
       const body = isHead ? null : JSON.stringify({ status: 'ok', service: 'nekohub-relay' });
       return new Response(body, {
         headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
+    }
+
+    if (isReadMethod && path === '/api/relay/meta') {
+      const meta = await fetchGitHubMeta(ctx);
+      return Response.json(meta, {
+        headers: { 'cache-control': 'public, max-age=300' },
       });
     }
 
@@ -426,14 +523,15 @@ export default {
         "frame-ancestors 'none'",
         "form-action 'self'",
       ].join('; ');
+      const meta = await fetchGitHubMeta(ctx);
       const html =
         path === '/'
-          ? renderLandingHtml(url.origin, nonce)
+          ? renderLandingHtml(url.origin, nonce, meta)
           : path === '/download'
-            ? renderDownloadHtml(url.origin, nonce)
+            ? renderDownloadHtml(url.origin, nonce, meta)
             : path === '/docs' || path === '/guide' || path === '/blog'
-              ? renderDocsHtml(url.origin, nonce)
-              : renderPortalHtml(url.origin, code, nonce);
+              ? renderDocsHtml(url.origin, nonce, meta)
+              : renderPortalHtml(url.origin, code, nonce, meta);
       return new Response(isHead ? null : html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',

@@ -1,4 +1,12 @@
-import { SHARED_CHROME_CSS, SHARED_FONT_LINKS, renderMotionChrome } from './shared_chrome';
+import {
+  DEFAULT_SITE_META,
+  SHARED_CHROME_CSS,
+  SHARED_FONT_LINKS,
+  type SiteMeta,
+  formatStarCount,
+  renderGitHubStarPill,
+  renderMotionChrome,
+} from './shared_chrome';
 
 /**
  * Calm Paper Light Cloud Sign-In & Machines Portal (`/app`, `/login`, `/pair`)
@@ -9,10 +17,16 @@ import { SHARED_CHROME_CSS, SHARED_FONT_LINKS, renderMotionChrome } from './shar
  *   rename/revoke, `+ Thêm máy tính` auto-pair setup key (`POST /api/relay/setup-key`),
  *   `/pair?code=XXXX` CLI approval (`POST /api/relay/device-codes/approve`), and iPhone USB deep-link
  */
-export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce = ''): string {
+export function renderPortalHtml(
+  origin: string,
+  prefillCode = '',
+  scriptNonce = '',
+  meta: SiteMeta = DEFAULT_SITE_META
+): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeCode = prefillCode.replace(/[^A-Za-z0-9-]/g, '').toUpperCase();
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
+  const mobStars = formatStarCount(meta.stars);
 
   return `<!doctype html>
 <html lang="vi">
@@ -407,6 +421,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       </nav>
 
       <div class="header-right">
+        ${renderGitHubStarPill(meta)}
         <span id="userChip" style="display:none;font-size:12.5px;color:#6e707c;"></span>
         <button type="button" class="btn btn-secondary btn-header" id="btnLogout" style="display:none;">Đăng xuất</button>
         <a class="btn btn-secondary btn-header" id="headerDlBtn" href="/download">
@@ -424,8 +439,9 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
     <nav id="mobile-nav" popover="auto" aria-label="Menu di động">
       <ul>
         <li><a href="/">Trang chủ</a></li>
-        <li><a href="/download">Tải xuống</a></li>
+        <li><a href="/download">Tải xuống (${meta.version})</a></li>
         <li><a href="/docs">Tài liệu &amp; Hướng dẫn</a></li>
+        <li><a href="${meta.repoUrl}" target="_blank" rel="noopener">★ GitHub (${mobStars ? `${mobStars} sao` : 'meiiie/neko-hub'})</a></li>
         <li id="mobileLogoutWrap" style="display:none;margin-top:6px;">
           <button type="button" class="btn btn-secondary" id="btnMobileLogout" style="width:100%;height:38px;">Đăng xuất</button>
         </li>
@@ -481,7 +497,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
         </svg>
-        <span>Mã nguồn &amp; tài khoản AI luôn giữ 100% trên máy tính của bạn</span>
+        <span>Tài khoản riêng cô lập theo người dùng để điều khiển PC qua 4G/5G · Mã nguồn giữ 100% cục bộ</span>
       </div>
     </section>
 
@@ -661,7 +677,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
 
           if (!list.length) {
             $("deviceList").innerHTML =
-              '<div class="empty-box">Chưa có máy tính nào ghép vào tài khoản này. Bấm <strong>+ Tạo bộ cài tự ghép</strong> phía trên để kết nối máy đầu tiên trong 15 giây.</div>';
+              '<div class="empty-box"><strong>Chào mừng bạn tới NekoHub Cloud!</strong><br/>Tài khoản của bạn được cô lập hoàn toàn cho riêng bạn để điều khiển 1 hoặc nhiều máy tính từ iPhone qua 4G/5G.<br/>Bấm <strong>+ Tạo bộ cài tự ghép</strong> phía trên (hoặc chạy <code>nekohub login</code> trên PC) để kết nối máy đầu tiên trong 15 giây.</div>';
             return;
           }
 

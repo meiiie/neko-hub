@@ -29,11 +29,11 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CS_DROPSHADOW, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DestroyWindow,
     DispatchMessageW, GWLP_USERDATA, GetClientRect, GetMessageW, GetSystemMetrics,
-    GetWindowLongPtrW, IDC_ARROW, KillTimer, LoadCursorW, MSG, MoveWindow, PostQuitMessage,
-    RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SW_MINIMIZE, SW_SHOW, SendMessageW, SetTimer,
-    SetWindowLongPtrW, ShowWindow, TranslateMessage, WM_DESTROY, WM_ERASEBKGND, WM_LBUTTONDOWN,
-    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCLBUTTONDOWN, WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_APPWINDOW,
-    WS_POPUP, WS_VISIBLE,
+    GetWindowLongPtrW, IDC_ARROW, KillTimer, LoadCursorW, LoadIconW, MSG, MoveWindow,
+    PostQuitMessage, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SW_MINIMIZE, SW_SHOW, SendMessageW,
+    SetTimer, SetWindowLongPtrW, ShowWindow, TranslateMessage, WM_DESTROY, WM_ERASEBKGND,
+    WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCLBUTTONDOWN, WM_PAINT, WM_TIMER, WNDCLASSW,
+    WS_EX_APPWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 use crate::installer::{SetupArgs, UiProgress, run_install_pipeline};
@@ -143,13 +143,15 @@ pub fn run_setup_window(args: SetupArgs) {
         let class_name = to_wide("NekoHubSilentInstallerClass");
         let window_title = to_wide("NekoHub Setup");
 
+        let hicon = LoadIconW(hinstance, 1usize as *const u16);
+
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW | CS_DROPSHADOW,
             lpfnWndProc: Some(wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinstance,
-            hIcon: std::ptr::null_mut(),
+            hIcon: hicon,
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: std::ptr::null_mut(),
             lpszMenuName: std::ptr::null(),
