@@ -190,8 +190,12 @@ export const Sidebar = memo(function Sidebar({
     for (const g of projects) {
       for (const s of g.sessions) {
         total += 1;
-        if (s.origin === 'antigravity_cli') cli += 1;
-        else app += 1;
+        if (s.origin === 'antigravity_cli') {
+          cli += 1;
+          if (g.name === 'CLI Project') app += 1;
+        } else {
+          app += 1;
+        }
         if (s.status === 'running' || s.status === 'needs_approval' || s.status === 'cancelling') {
           active += 1;
         }
@@ -234,7 +238,10 @@ export const Sidebar = memo(function Sidebar({
       base = providerScoped
         .map((g) => ({
           ...g,
-          sessions: g.sessions.filter((s) => s.origin !== 'antigravity_cli'),
+          sessions:
+            g.name === 'CLI Project'
+              ? g.sessions
+              : g.sessions.filter((s) => s.origin !== 'antigravity_cli'),
         }))
         .filter((g) => g.sessions.length > 0 || (providerFilter === 'all' && g.name === 'CLI Project'));
     } else {

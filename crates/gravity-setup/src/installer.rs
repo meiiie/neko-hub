@@ -331,16 +331,7 @@ try {{
     // Step 4: Configure User PATH, silent VBS launcher, Scheduled Task & Start Menu shortcut
     update_ui(state, "Đang cài đặt NekoHub...", "", Some(78));
     let log_file = log_dir.join("nekohub.log");
-    let vbs_cmd = format!(
-        "cmd.exe /c \"\"\"\"{}\"\" serve --bind 0.0.0.0:{} >> \"\"{}\"\" 2>&1\"\"\"",
-        dst_exe.display(),
-        args.port,
-        log_file.display()
-    );
-    let vbs_content = format!(
-        "Set sh = CreateObject(\"WScript.Shell\")\r\nsh.Run \"{}\", 0, True\r\n",
-        vbs_cmd
-    );
+    let vbs_content = build_server_vbs(&dst_exe, args.port, &log_file);
     std::fs::write(&vbs_path, vbs_content)
         .map_err(|e| format!("Không ghi được run-server.vbs: {e}"))?;
 
@@ -407,6 +398,18 @@ if (-not $ok) {{ throw 'Máy chủ cục bộ không phản hồi trên cổng {
     Ok(())
 }
 
+fn build_server_vbs(dst_exe: &Path, port: u16, log_file: &Path) -> String {
+    let exe = dst_exe.display().to_string().replace('"', "\"\"");
+    let log = log_file.display().to_string().replace('"', "\"\"");
+    format!(
+        "Set sh = CreateObject(\"WScript.Shell\")\r\n\
+         cmd = \"cmd.exe /c \"\"\"\"{exe}\"\" serve --bind 0.0.0.0:{port} >> \"\"{log}\"\" 2>&1\"\"\"\r\n\
+         code = sh.Run(cmd, 0, True)\r\n\
+         If code = 0 Then code = 1\r\n\
+         WScript.Quit code\r\n"
+    )
+}
+
 fn build_launch_url(token_path: &Path, port: u16) -> String {
     if let Ok(tok) = std::fs::read_to_string(token_path) {
         let trimmed = tok.trim();
@@ -436,6 +439,20 @@ mod tests {
             build_launch_url(missing, 7420),
             "http://127.0.0.1:7420/?welcome=1"
         );
+    }
+
+    #[test]
+    fn server_vbs_propagates_nonzero_exit_for_task_scheduler_restart() {
+        let vbs = build_server_vbs(
+            Path::new(r"C:\Users\Admin\.gravity-hub\bin\nekohub.exe"),
+            7420,
+            Path::new(r"C:\Users\Admin\.gravity-hub\logs\nekohub.log"),
+        );
+        let cmd_line = vbs.lines().nth(1).unwrap();
+        // Every VBS string literal must have an even number of double quotes.
+        assert_eq!(cmd_line.matches('"').count() % 2, 0);
+        assert!(vbs.contains("code = sh.Run(cmd, 0, True)"));
+        assert!(vbs.contains("WScript.Quit code"));
     }
 
     #[test]
