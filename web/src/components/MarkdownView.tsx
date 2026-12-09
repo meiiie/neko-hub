@@ -1,7 +1,11 @@
 import { memo, useCallback, useMemo } from 'react';
 import { Marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { healPartialMarkdown, splitStreamingBlocks } from '../domain/markdown-stream';
+import {
+  createSafeMarkedTokenizer,
+  healPartialMarkdown,
+  splitStreamingBlocks,
+} from '../domain/markdown-stream';
 import { getMessages, resolveInitialLocale, type Locale, useI18n } from '../i18n';
 import { copyTextUniversal, triggerNativeHaptic } from '../lib/nativeBridge';
 import hljs from 'highlight.js/lib/core';
@@ -124,7 +128,10 @@ const renderer = {
 };
 
 const markedInstance = new Marked({ gfm: true, breaks: true });
-markedInstance.use({ renderer: renderer as never });
+markedInstance.use({
+  renderer: renderer as never,
+  tokenizer: createSafeMarkedTokenizer() as never,
+});
 
 // Bounded LRU HTML cache for completed markdown blocks: eliminates redundant
 // marked + highlight.js + DOMPurify CPU work during session switches, streaming, and upward reveals.

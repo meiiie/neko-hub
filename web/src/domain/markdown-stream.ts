@@ -122,6 +122,51 @@ export function healPartialMarkdown(text: string): string {
  * fenced code blocks of any length, tilde fences, display math `$$`, or GFM tables) and a
  * single active tail block so live token streaming stays O(1) per frame with zero DOM flicker.
  */
+/**
+ * Marked v15 GFM tokenizer overrides fixing two real-world Markdown rendering defects:
+ * 1. Upstream `marked` v15 `inline.breaks.text` starts with `^([`~]+|[^`~])`, which merges `~`
+ *    and an immediately following backtick (e.g. `` ~`6.3h` ``) into one literal text token,
+ *    inverting every subsequent inline code span and breaking `**bold**` across the paragraph.
+ *    Splitting `` `+ `` and `~+` into `(?:`+|~+|[^`~])` keeps `~` separate from code spans.
+ * 2. Restricts strikethrough (`del`) to standard double-tilde `~~...~~` so prose containing two
+ *    approximate values like `(~`20:57`) and (~`22:27`)` never accidentally strikes through text.
+ */
+const SAFE_INLINE_TEXT_RE =
+  /^(?:`+|~+|[^`~])(?:(?= *\n)|(?=[a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]+@)|[\s\S]*?(?:(?=[\\<![`*~_]|\b_| *\n|https?:\/\/|ftp:\/\/|www\.|$)|[^ ](?= *\n)|[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-](?=[a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]+@)))/;
+const DOUBLE_TILDE_DEL_RE = /^~~(?=[^\s~])((?:\\.|[^\\])*?(?:\\.|[^\s~\\]))~~(?=[^~]|$)/;
+
+export interface SafeMarkedTokenizer {
+  inlineText(src: string): { type: 'text'; raw: string; text: string; escaped: boolean } | undefined;
+  del(
+    this: { lexer: { inlineTokens: (src: string) => unknown[] } },
+    src: string
+  ): { type: 'del'; raw: string; text: string; tokens: unknown[] } | undefined;
+}
+
+export function createSafeMarkedTokenizer(): SafeMarkedTokenizer {
+  return {
+    inlineText(src: string) {
+      const cap = SAFE_INLINE_TEXT_RE.exec(src);
+      if (cap) {
+        return { type: 'text', raw: cap[0], text: cap[0], escaped: false };
+      }
+      return undefined;
+    },
+    del(src: string) {
+      const cap = DOUBLE_TILDE_DEL_RE.exec(src);
+      if (cap) {
+        return {
+          type: 'del',
+          raw: cap[0],
+          text: cap[1],
+          tokens: this.lexer.inlineTokens(cap[1]),
+        };
+      }
+      return undefined;
+    },
+  };
+}
+
 export function splitStreamingBlocks(text: string): { completed: string[]; active: string } {
   const lines = text.split('\n');
   const completed: string[] = [];

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Marked } from 'marked';
 import { buildContextualDiffLines, computeLineDiffCounts } from './diff.ts';
-import { healPartialMarkdown, splitStreamingBlocks } from './markdown-stream.ts';
+import {
+  createSafeMarkedTokenizer,
+  healPartialMarkdown,
+  splitStreamingBlocks,
+} from './markdown-stream.ts';
 import {
   buildModelMenuEntries,
   formatModelDisplayName,
@@ -427,4 +432,26 @@ test('splitStreamingBlocks keeps 4-backtick fences, math blocks, and blockquotes
   assert.ok(completed[1].startsWith('````markdown'));
   assert.ok(completed[1].endsWith('````'));
   assert.equal(active, 'Tail active line');
+});
+
+test('createSafeMarkedTokenizer prevents ~`code` from inverting inline code spans or triggering single-tilde strikethrough', () => {
+  const md = new Marked({ gfm: true, breaks: true });
+  md.use({ tokenizer: createSafeMarkedTokenizer() as never });
+
+  const audit =
+    '`[AUDIT #24 | 20:13 +07]` **Nick 1:** `77.71 CU` (`12.35 CU/h`, ~`6.3h`), `Untitled5` (`G4`, `active=21h 15m` / còn ~`2.7h` tới mốc 24h); **Nick 2:** `1,666.35 CU` (`0.00 CU/h`).';
+  const html = md.parse(audit) as string;
+  assert.ok(html.includes('~<code>6.3h</code>'), `expected ~<code>6.3h</code> in ${html}`);
+  assert.ok(html.includes('~<code>2.7h</code>'), `expected ~<code>2.7h</code> in ${html}`);
+  assert.ok(html.includes('<strong>Nick 2:</strong>'), `expected bold Nick 2 in ${html}`);
+  assert.ok(!html.includes('~`'), 'must never leak raw tilde-backtick');
+
+  const approxTimes = 'cảnh báo `UPTIME_GE_22H` (~`20:57`) và `UPTIME_GE_23H30` (~`22:27`).';
+  const html2 = md.parse(approxTimes) as string;
+  assert.ok(!html2.includes('<del>'), `single-tilde approximations must not strikethrough: ${html2}`);
+  assert.ok(html2.includes('(~<code>20:57</code>)') && html2.includes('(~<code>22:27</code>)'));
+
+  const realDel = md.parse('Keep ~~deleted~~ and ~approx~.') as string;
+  assert.ok(realDel.includes('<del>deleted</del>'));
+  assert.ok(realDel.includes('~approx~'));
 });

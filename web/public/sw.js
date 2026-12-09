@@ -1,7 +1,7 @@
 // Minimal network-first Service Worker enabling full Android/iOS PWA installability
 // and Safari iOS 16.4+ / Chromium Web Push + deep-link notification routing
 // without ever caching authenticated API or WebSocket traffic.
-const CACHE_NAME = 'nekohub-shell-v7';
+const CACHE_NAME = 'nekohub-shell-v8';
 const OFFLINE_HTML = `<!doctype html>
 <html lang="vi">
 <head>
