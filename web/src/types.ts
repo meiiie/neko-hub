@@ -506,6 +506,13 @@ export interface HubSettings {
   soundNotifications: boolean;
   deviceAlias?: string;
   greetingName?: string;
+  notifyOnApproval?: boolean;
+  notifyOnTurnDone?: boolean;
+  notifyOnError?: boolean;
+  ntfyTopicUrl?: string;
+  telegramBotToken?: string;
+  telegramChatId?: string;
+  webhookUrl?: string;
 }
 
 export interface SavedPrompt {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Bell,
   Check,
   Compass,
   Copy,
@@ -14,6 +15,7 @@ import {
   Lock,
   Palette,
   RefreshCw,
+  Send,
   Shield,
   ShieldCheck,
   Sliders,
@@ -26,7 +28,13 @@ import { api, type DesktopBridgeStatusResponse } from '../api';
 import { formatUptime } from '../domain/time';
 import type { ThemeMode } from '../hooks/useTheme';
 import { type Locale, useI18n } from '../i18n';
-import { copyTextUniversal } from '../lib/nativeBridge';
+import {
+  copyTextUniversal,
+  getWebNotificationState,
+  requestWebNotificationPermission,
+  sendNativeNotification,
+  type WebNotifySupportState,
+} from '../lib/nativeBridge';
 import type { HubHealthResponse, HubSettings, UsageSummaryResponse } from '../types';
 import { NativeDialog } from './NativeDialog';
 import { QrCodeSvg } from './QrCodeSvg';
@@ -41,6 +49,7 @@ export type SettingsSection =
   | 'appearance'
   | 'permissions'
   | 'remote'
+  | 'notifications'
   | 'shortcuts'
   | 'performance';
 
@@ -143,6 +152,13 @@ export function SettingsModal({
   );
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageWindow, setUsageWindow] = useState<'5h' | '7d'>('5h');
+  const [webNotifyState, setWebNotifyState] = useState<WebNotifySupportState>(() =>
+    getWebNotificationState()
+  );
+  const [notifyTestBusy, setNotifyTestBusy] = useState(false);
+  const [notifyTestResults, setNotifyTestResults] = useState<
+    { channel: string; ok: boolean; detail: string }[] | null
+  >(null);
   const savedTimerRef = useRef<number | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const sheetDragStartRef = useRef<{ y: number; at: number } | null>(null);
@@ -290,6 +306,11 @@ export function SettingsModal({
     { id: 'appearance', label: m.settings.tabs.appearance, icon: <Palette className="h-3.5 w-3.5" /> },
     { id: 'permissions', label: m.settings.tabs.permissions, icon: <Shield className="h-3.5 w-3.5" /> },
     { id: 'remote', label: m.settings.tabs.remote, icon: <Smartphone className="h-3.5 w-3.5" /> },
+    {
+      id: 'notifications',
+      label: locale === 'vi' ? 'Thông báo' : 'Notifications',
+      icon: <Bell className="h-3.5 w-3.5" />,
+    },
     { id: 'shortcuts', label: m.settings.tabs.shortcuts, icon: <Keyboard className="h-3.5 w-3.5" /> },
     { id: 'performance', label: m.settings.tabs.performance, icon: <Gauge className="h-3.5 w-3.5" /> },
   ];
@@ -1579,6 +1600,283 @@ export function SettingsModal({
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+
+            {section === 'notifications' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                        {locale === 'vi'
+                          ? 'Thông báo trên thiết bị này (iPhone PWA / Trình duyệt)'
+                          : 'On-device notifications (iPhone PWA / Browser)'}
+                      </div>
+                      <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
+                        {webNotifyState === 'ios-needs-homescreen'
+                          ? locale === 'vi'
+                            ? 'Trên iPhone: bấm Chia sẻ → Thêm vào Màn hình chính, rồi mở từ biểu tượng để bật thông báo iOS.'
+                            : 'On iPhone: tap Share → Add to Home Screen, then launch from the icon to enable iOS push.'
+                          : webNotifyState === 'granted' || webNotifyState === 'native-ios'
+                            ? locale === 'vi'
+                              ? 'Đã cấp quyền thông báo trực tiếp trên thiết bị này.'
+                              : 'Device notification permission is granted.'
+                            : webNotifyState === 'denied'
+                              ? locale === 'vi'
+                                ? 'Quyền thông báo đang bị chặn trong cài đặt trình duyệt / iOS.'
+                                : 'Notifications are blocked in browser/iOS settings.'
+                              : locale === 'vi'
+                                ? 'Bật để nhận cảnh báo khi AI cần duyệt lệnh hoặc hoàn tất lượt trả lời.'
+                                : 'Enable alerts when agents need approval or finish a turn.'}
+                      </div>
+                    </div>
+                    {(webNotifyState === 'default' || webNotifyState === 'granted') && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = await requestWebNotificationPermission();
+                          setWebNotifyState(next);
+                          if (next === 'granted') {
+                            sendNativeNotification(
+                              'NekoHub',
+                              locale === 'vi'
+                                ? 'Thông báo trên thiết bị đã sẵn sàng!'
+                                : 'Device notifications are ready!',
+                              true,
+                              { kind: 'info' }
+                            );
+                          }
+                        }}
+                        className="gh-pressable inline-flex items-center gap-1.5 rounded-lg bg-[var(--cta-fill)] px-3 py-1.5 text-[12px] font-medium text-[var(--cta-ink)] hover:bg-[var(--cta-fill-hover)]"
+                      >
+                        <Bell className="h-3.5 w-3.5" />
+                        <span>
+                          {webNotifyState === 'granted'
+                            ? locale === 'vi'
+                              ? 'Thử thông báo máy'
+                              : 'Test local alert'
+                            : locale === 'vi'
+                              ? 'Bật thông báo'
+                              : 'Enable alerts'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-4">
+                  <div className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                    {locale === 'vi' ? 'Sự kiện nhận thông báo' : 'Alert triggers'}
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                        {locale === 'vi'
+                          ? 'Cần duyệt lệnh (Ưu tiên cao)'
+                          : 'Command approval required (Time-Sensitive)'}
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">
+                        {locale === 'vi'
+                          ? 'Báo ngay khi AI dừng chờ bạn bấm Cho phép / Từ chối.'
+                          : 'Immediate alert whenever an agent pauses for approval.'}
+                      </div>
+                    </div>
+                    <ToggleSwitch
+                      checked={draft.notifyOnApproval ?? true}
+                      onChange={(v) => commit({ notifyOnApproval: v })}
+                      label="notifyOnApproval"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5">
+                    <div>
+                      <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                        {locale === 'vi' ? 'Hoàn tất lượt trả lời' : 'Turn completed'}
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">
+                        {locale === 'vi'
+                          ? 'Báo gọn khi AI chạy xong tác vụ dài (tự gộp chống spam).'
+                          : 'Calm summary once a running turn finishes (cooldown protected).'}
+                      </div>
+                    </div>
+                    <ToggleSwitch
+                      checked={draft.notifyOnTurnDone ?? true}
+                      onChange={(v) => commit({ notifyOnTurnDone: v })}
+                      label="notifyOnTurnDone"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5">
+                    <div>
+                      <div className="text-[12.5px] font-medium text-[var(--ink-primary)]">
+                        {locale === 'vi' ? 'Phiên gặp lỗi' : 'Session error'}
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">
+                        {locale === 'vi'
+                          ? 'Cảnh báo khi tác vụ bị lỗi hoặc dừng bất thường.'
+                          : 'Alert when a session encounters an error.'}
+                      </div>
+                    </div>
+                    <ToggleSwitch
+                      checked={draft.notifyOnError ?? true}
+                      onChange={(v) => commit({ notifyOnError: v })}
+                      label="notifyOnError"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-4">
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                      {locale === 'vi'
+                        ? 'Đẩy thông báo màn hình khóa 24/7 (khi iPhone tắt màn hình)'
+                        : '24/7 Lock-Screen Push Channels (even when iPhone sleeps)'}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                      {locale === 'vi'
+                        ? 'Chạy trực tiếp từ NekoHub trên PC. Khuyên dùng app ntfy (miễn phí trên App Store, không cần tài khoản) hoặc Telegram Bot.'
+                        : 'Dispatched directly from your PC. Works great with ntfy (free iOS/Android app), Telegram Bot, or Discord Webhook.'}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                      ntfy.sh Topic URL {locale === 'vi' ? '(Khuyên dùng cho iPhone)' : '(Recommended for iOS)'}
+                    </label>
+                    <input
+                      type="url"
+                      value={draft.ntfyTopicUrl ?? ''}
+                      onChange={(e) => setDraft({ ...draft, ntfyTopicUrl: e.target.value })}
+                      onBlur={() => commit({ ntfyTopicUrl: draft.ntfyTopicUrl?.trim() || undefined })}
+                      placeholder="https://ntfy.sh/nekohub-bi-mat-cua-ban"
+                      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-composer)] px-3 py-2 font-mono text-[12px] text-[var(--ink-primary)] outline-none focus:border-[var(--ink-primary)]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                        Telegram Bot Token
+                      </label>
+                      <input
+                        type="password"
+                        value={draft.telegramBotToken ?? ''}
+                        onChange={(e) => setDraft({ ...draft, telegramBotToken: e.target.value })}
+                        onBlur={() =>
+                          commit({ telegramBotToken: draft.telegramBotToken?.trim() || undefined })
+                        }
+                        placeholder="123456:ABC-DEF..."
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-composer)] px-3 py-2 font-mono text-[12px] text-[var(--ink-primary)] outline-none focus:border-[var(--ink-primary)]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                        Telegram Chat ID
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.telegramChatId ?? ''}
+                        onChange={(e) => setDraft({ ...draft, telegramChatId: e.target.value })}
+                        onBlur={() =>
+                          commit({ telegramChatId: draft.telegramChatId?.trim() || undefined })
+                        }
+                        placeholder="987654321"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-composer)] px-3 py-2 font-mono text-[12px] text-[var(--ink-primary)] outline-none focus:border-[var(--ink-primary)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                      Discord / Custom Webhook URL
+                    </label>
+                    <input
+                      type="url"
+                      value={draft.webhookUrl ?? ''}
+                      onChange={(e) => setDraft({ ...draft, webhookUrl: e.target.value })}
+                      onBlur={() => commit({ webhookUrl: draft.webhookUrl?.trim() || undefined })}
+                      placeholder="https://discord.com/api/webhooks/..."
+                      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-composer)] px-3 py-2 font-mono text-[12px] text-[var(--ink-primary)] outline-none focus:border-[var(--ink-primary)]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-[var(--ink-muted)]">
+                      {locale === 'vi'
+                        ? 'Tự lưu ngay khi nhập xong · Bấm thử để xác nhận chuông báo trên điện thoại.'
+                        : 'Auto-saved on blur · Send a live test push to verify delivery.'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={notifyTestBusy}
+                      onClick={async () => {
+                        setNotifyTestBusy(true);
+                        setNotifyTestResults(null);
+                        try {
+                          await onSaveSettings(draft);
+                          const res = await api.testNotifications();
+                          setNotifyTestResults(res.results);
+                          sendNativeNotification(
+                            '✨ NekoHub',
+                            locale === 'vi'
+                              ? 'Thông báo thử từ NekoHub đã gửi thành công!'
+                              : 'Test notification from NekoHub delivered!',
+                            true,
+                            { kind: 'info' }
+                          );
+                        } catch (err) {
+                          setNotifyTestResults([
+                            {
+                              channel: 'system',
+                              ok: false,
+                              detail: err instanceof Error ? err.message : String(err),
+                            },
+                          ]);
+                        } finally {
+                          setNotifyTestBusy(false);
+                        }
+                      }}
+                      className="gh-pressable inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-composer)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                    >
+                      {notifyTestBusy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      <span>{locale === 'vi' ? 'Gửi thông báo thử' : 'Send test push'}</span>
+                    </button>
+                  </div>
+
+                  {notifyTestResults && (
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-[11.5px]">
+                      {notifyTestResults.length === 0 ? (
+                        <div className="text-[var(--ink-muted)]">
+                          {locale === 'vi'
+                            ? 'Chưa điền kênh đẩy ngoài (ntfy / Telegram / Webhook). Đã gửi thử thông báo cục bộ nếu thiết bị đã cấp quyền.'
+                            : 'No external push channel configured yet. Local notification triggered if permitted.'}
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          {notifyTestResults.map((r) => (
+                            <div key={r.channel} className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-medium text-[var(--ink-primary)]">
+                                {r.channel}
+                              </span>
+                              <span
+                                className={
+                                  r.ok
+                                    ? 'font-medium text-[var(--status-success)]'
+                                    : 'font-medium text-[var(--status-error)]'
+                                }
+                              >
+                                {r.ok ? `✓ ${r.detail}` : `✗ ${r.detail}`}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

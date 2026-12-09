@@ -642,4 +642,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload ?? {}),
     }),
+  testNotifications: () =>
+    apiFetch<{
+      results: { channel: string; ok: boolean; detail: string }[];
+    }>('/api/notifications/test', { method: 'POST' }),
 };

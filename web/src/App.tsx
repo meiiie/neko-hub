@@ -1828,6 +1828,12 @@ export default function App() {
       params.delete('action');
       mutated = true;
     }
+    const targetSession = params.get('session');
+    if (targetSession) {
+      void openSession(targetSession);
+      params.delete('session');
+      mutated = true;
+    }
     if (params.has('welcome')) {
       params.delete('welcome');
       mutated = true;
@@ -1837,7 +1843,25 @@ export default function App() {
       const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', cleanUrl);
     }
-  }, [authReady, authenticated]);
+  }, [authReady, authenticated, openSession]);
+
+  // Deep-link from iOS native notification tap or PWA Service Worker notification click
+  useEffect(() => {
+    const win = window as unknown as { __nekohubOpenSession?: (sid: string) => void };
+    win.__nekohubOpenSession = (sid: string) => {
+      if (sid) void openSession(sid);
+    };
+    const onSwMessage = (ev: MessageEvent) => {
+      if (ev.data?.type === 'NEKOHUB_OPEN_SESSION' && typeof ev.data.sessionId === 'string') {
+        void openSession(ev.data.sessionId);
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', onSwMessage);
+    return () => {
+      delete win.__nekohubOpenSession;
+      navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+    };
+  }, [openSession]);
 
   if (!authReady) return <ConnectingScreen />;
   if (!authenticated) {
@@ -1850,6 +1874,7 @@ export default function App() {
     );
   }
   if (showWelcomeCustomize) {
+    const detected = (health?.providers ?? []).filter((p) => p.available).map((p) => p.name);
     return (
       <CustomizeThemeStep
         theme={theme}
@@ -1859,6 +1884,12 @@ export default function App() {
         }}
         ctaLabel={m.pairing.startWorkspace}
         playSplash
+        detectedProviders={detected}
+        onConnectPhone={() => setPairModalOpen(true)}
+        onSetupNotifications={() => {
+          setSettingsSection('notifications');
+          setSettingsOpen(true);
+        }}
         onContinue={() => setShowWelcomeCustomize(false)}
       />
     );

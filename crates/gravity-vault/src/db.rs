@@ -235,20 +235,40 @@ pub fn read_summaries_db(
 
         let first_uri = parse_first_workspace_uri(&workspace_uris);
         let normalized = first_uri.as_deref().and_then(normalize_workspace_path);
-        let cli_dir_key =
-            normalize_workspace_path(&crate::registry::ensure_cli_project_dir().to_string_lossy())
-                .map(|n| n.group_key);
+        let cli_dir = crate::registry::ensure_cli_project_dir();
+        let cli_dir_display = cli_dir.to_string_lossy().to_string();
+        let cli_dir_norm = normalize_workspace_path(&cli_dir_display);
+        let cli_dir_key = cli_dir_norm
+            .as_ref()
+            .map_or_else(|| "default-cli-project".to_string(), |n| n.group_key.clone());
+        let cli_display_norm = cli_dir_norm
+            .as_ref()
+            .map_or(cli_dir_display, |n| n.display_path.clone());
 
-        let (project_path, project_key, project_name) = match normalized {
-            Some(n) => {
-                let display_name = if cli_dir_key.as_deref() == Some(n.group_key.as_str()) {
-                    "CLI Project".to_string()
-                } else {
-                    n.project_name
-                };
-                (Some(n.display_path), n.group_key, display_name)
+        let is_default_cli_proj = trimmed_proj_id == "default-cli-project";
+        let (project_path, project_key, project_name) = if is_default_cli_proj {
+            // Antigravity Desktop assigns every CLI Project conversation `project_id = "default-cli-project"`
+            // (often with empty `workspace_uris`). Always group them under `CLI Project` so mobile & web
+            // match Antigravity Desktop 1:1 instead of burying them under `General`.
+            let path = normalized
+                .map(|n| n.display_path)
+                .or(Some(cli_display_norm));
+            (path, cli_dir_key, "CLI Project".to_string())
+        } else {
+            match normalized {
+                Some(n) => {
+                    let display_name = if cli_dir_key == n.group_key {
+                        "CLI Project".to_string()
+                    } else {
+                        n.project_name
+                    };
+                    (Some(n.display_path), n.group_key, display_name)
+                }
+                None if origin == SessionOrigin::AntigravityCli => {
+                    (Some(cli_display_norm), cli_dir_key, "CLI Project".to_string())
+                }
+                None => (None, "__unassigned__".to_string(), "General".to_string()),
             }
-            None => (None, "__unassigned__".to_string(), "General".to_string()),
         };
 
         let clean_title = if !title.trim().is_empty() {
@@ -568,5 +588,39 @@ mod tests {
             sessions[0].background_tasks[0].agent_name.as_deref(),
             Some("browser")
         );
+    }
+
+    #[test]
+    fn maps_default_cli_project_without_workspace_uris_to_cli_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("conversation_summaries.db");
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE conversation_summaries (
+                conversation_id TEXT PRIMARY KEY,
+                title TEXT,
+                preview TEXT,
+                step_count INTEGER,
+                last_modified_time TEXT,
+                workspace_uris TEXT,
+                status TEXT,
+                source TEXT,
+                parent_conversation_id TEXT,
+                not_fully_idle INTEGER,
+                project_id TEXT,
+                agent_name TEXT,
+                killed INTEGER
+            );
+            INSERT INTO conversation_summaries VALUES
+                ('cli-1', 'Thiết Lập Theo Dõi GPU Colab', 'xong', 429, '2026-12-09 09:37:00+00:00', '[]', 'CASCADE_RUN_STATUS_IDLE', 'CLI', '', 1, 'default-cli-project', '', 0);",
+        )
+        .unwrap();
+        drop(conn);
+
+        let sessions = read_summaries_db(&db_path, SessionOrigin::AntigravityApp).unwrap();
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].project_name, "CLI Project");
+        assert_ne!(sessions[0].project_key, "__unassigned__");
+        assert!(sessions[0].project_path.is_some());
     }
 }

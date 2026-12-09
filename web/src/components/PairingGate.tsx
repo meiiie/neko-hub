@@ -246,16 +246,23 @@ export function CustomizeThemeStep({
   ctaLabel,
   onContinue,
   playSplash = false,
+  detectedProviders,
+  onConnectPhone,
+  onSetupNotifications,
 }: {
   theme: ThemeMode;
   onSelectTheme: (next: ThemeMode) => void;
   ctaLabel?: string;
   onContinue: () => void;
   playSplash?: boolean;
+  detectedProviders?: string[];
+  onConnectPhone?: () => void;
+  onSetupNotifications?: () => void;
 }) {
   const { locale, setLocale, m } = useI18n();
   const [selectedCard, setSelectedCard] = useState<ThemeChoice>(theme);
   const [splashActive, setSplashActive] = useState(() => playSplash && shouldPlayIntroSplash());
+  const [step, setStep] = useState<'theme' | 'ready'>('theme');
 
   const options: { id: ThemeChoice; label: string }[] = [
     { id: 'light', label: m.pairing.themeLight },
@@ -376,13 +383,72 @@ export function CustomizeThemeStep({
           data-onboarding-next
           onClick={() => {
             markThemePickDone();
-            onContinue();
+            if (step === 'theme' && (onConnectPhone || onSetupNotifications)) {
+              setStep('ready');
+            } else {
+              onContinue();
+            }
           }}
           className="gh-pressable inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-[7px] bg-[var(--cta-fill)] px-4 text-[13px] font-medium text-[var(--cta-ink)] transition hover:bg-[var(--cta-fill-hover)]"
         >
-          <span>{ctaLabel ?? m.pairing.nextStep}</span>
+          <span>
+            {step === 'theme' && (onConnectPhone || onSetupNotifications)
+              ? m.pairing.nextStep
+              : (ctaLabel ?? m.pairing.nextStep)}
+          </span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
+
+        {step === 'ready' && (
+          <div className="space-y-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-[12px]">
+            <div className="flex items-center gap-2 font-medium text-[var(--ink-primary)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--status-success)]" />
+              <span>
+                {locale === 'vi'
+                  ? 'NekoHub đã sẵn sàng chạy nền trên máy tính'
+                  : 'NekoHub background service is live'}
+              </span>
+            </div>
+            {detectedProviders && detectedProviders.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {detectedProviders.map((name) => (
+                  <span
+                    key={name}
+                    className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              {onConnectPhone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onContinue();
+                    onConnectPhone();
+                  }}
+                  className="gh-pressable rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-[11.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
+                >
+                  {locale === 'vi' ? 'Kết nối iPhone (QR)' : 'Connect iPhone'}
+                </button>
+              )}
+              {onSetupNotifications && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onContinue();
+                    onSetupNotifications();
+                  }}
+                  className="gh-pressable rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-[11.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
+                >
+                  {locale === 'vi' ? 'Cài thông báo đẩy' : 'Setup alerts'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </main>
 
       <NekoCoreFooter prefix={m.pairing.madeWith} />

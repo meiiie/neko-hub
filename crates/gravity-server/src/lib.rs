@@ -5,6 +5,7 @@ pub mod desktop_bridge;
 pub mod fleet;
 mod handlers;
 pub mod ios_installer;
+pub mod notifications;
 pub mod orchestration;
 pub mod relay_client;
 mod ws;
@@ -298,6 +299,10 @@ pub fn build_router(state: AppState) -> Router {
             post(handlers::api_respond_approval),
         )
         .route("/api/ios/status", get(ios_installer::api_ios_status))
+        .route(
+            "/api/notifications/test",
+            post(notifications::api_test_notifications),
+        )
         .route(
             "/api/ios/account",
             delete(ios_installer::api_ios_account_logout),

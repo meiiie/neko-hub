@@ -1,6 +1,7 @@
 // Minimal network-first Service Worker enabling full Android/iOS PWA installability
+// and Safari iOS 16.4+ / Chromium Web Push + deep-link notification routing
 // without ever caching authenticated API or WebSocket traffic.
-const CACHE_NAME = 'nekohub-shell-v4';
+const CACHE_NAME = 'nekohub-shell-v5';
 const OFFLINE_HTML = `<!doctype html>
 <html lang="vi">
 <head>
@@ -43,6 +44,71 @@ self.addEventListener('activate', (event) => {
         Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
+  );
+});
+
+// RFC 8291 / Safari iOS 16.4+ Standalone PWA Web Push receiver.
+// Always shows a visible notification immediately per Apple WebKit push policy.
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'NekoHub',
+    body: 'Có cập nhật mới từ AI Agent trên máy tính của bạn.',
+    sessionId: null,
+    kind: 'info',
+    url: '/',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      const txt = event.data.text();
+      if (txt) payload.body = txt;
+    }
+  }
+  const tag = payload.sessionId
+    ? `nekohub-${payload.kind || 'info'}-${payload.sessionId}`
+    : `nekohub-${payload.kind || 'info'}`;
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'NekoHub', {
+      body: payload.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag,
+      renotify: true,
+      requireInteraction: payload.kind === 'approval',
+      data: {
+        url: payload.url || '/',
+        sessionId: payload.sessionId || null,
+        kind: payload.kind || 'info',
+      },
+    })
+  );
+});
+
+// Deep-link tapping a push/local notification directly into the exact session
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const sessionId = data.sessionId || null;
+  const targetUrl = data.url || (sessionId ? `/?session=${encodeURIComponent(sessionId)}` : '/');
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) {
+          if (sessionId) {
+            client.postMessage({ type: 'NEKOHUB_OPEN_SESSION', sessionId });
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
   );
 });
 

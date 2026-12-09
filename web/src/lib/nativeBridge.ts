@@ -37,8 +37,77 @@ export function triggerNativeHaptic(
   postNative({ type: 'haptic', kind });
 }
 
-export function sendNativeNotification(title: string, body: string, force = false): void {
-  postNative({ type: 'notify', title, body, force });
+export function sendNativeNotification(
+  title: string,
+  body: string,
+  force = false,
+  opts?: { sessionId?: string | null; kind?: 'approval' | 'turn_done' | 'error' | 'info' }
+): void {
+  const sentNative = postNative({
+    type: 'notify',
+    title,
+    body,
+    force,
+    sessionId: opts?.sessionId ?? undefined,
+    kind: opts?.kind ?? 'info',
+  });
+  if (sentNative) return;
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  if (!force && document.visibilityState === 'visible') return;
+  try {
+    if (navigator.serviceWorker?.controller) {
+      void navigator.serviceWorker.ready.then((reg) =>
+        reg.showNotification(title, {
+          body,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: opts?.sessionId ? `nekohub-${opts.kind ?? 'info'}-${opts.sessionId}` : undefined,
+          data: { sessionId: opts?.sessionId ?? null, kind: opts?.kind ?? 'info' },
+        })
+      );
+    } else {
+      new Notification(title, { body, icon: '/icon-192.png' });
+    }
+  } catch {
+    // ignore browser notification errors
+  }
+}
+
+export type WebNotifySupportState =
+  | 'native-ios'
+  | 'ios-needs-homescreen'
+  | 'granted'
+  | 'default'
+  | 'denied'
+  | 'unsupported';
+
+export function getWebNotificationState(): WebNotifySupportState {
+  if (isNativeIosApp()) return 'native-ios';
+  if (typeof window === 'undefined') return 'unsupported';
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+  if (isIos && !isStandalone) return 'ios-needs-homescreen';
+  if (!('Notification' in window)) return 'unsupported';
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+  return 'default';
+}
+
+export async function requestWebNotificationPermission(): Promise<WebNotifySupportState> {
+  if (isNativeIosApp()) return 'native-ios';
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+  try {
+    const res = await Notification.requestPermission();
+    if (res === 'granted') return 'granted';
+    if (res === 'denied') return 'denied';
+    return 'default';
+  } catch {
+    return getWebNotificationState();
+  }
 }
 
 export function syncNativeTheme(theme: 'dark' | 'light'): void {

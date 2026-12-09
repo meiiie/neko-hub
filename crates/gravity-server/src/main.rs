@@ -12,7 +12,7 @@ use gravity_core::{ExtraRuntimeConfig, HubRuntime};
 use gravity_protocol::{ProviderKind, ProviderStatusInfo};
 use gravity_server::{
     AppState, AuthConfig, IosInstallerState, NetworkInfo, build_router, cdp_injector,
-    desktop_bridge, relay_client,
+    desktop_bridge, notifications, relay_client,
 };
 use gravity_vault::VaultRoots;
 use tokio::sync::mpsc;
@@ -478,7 +478,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let (relay_tx, mut relay_rx) = mpsc::unbounded_channel::<relay_client::RelayConfig>();
 
             let state = AppState {
-                runtime,
+                runtime: Arc::clone(&runtime),
                 auth: auth.clone(),
                 network: network.clone(),
                 ios_installer: IosInstallerState::new(data_root.clone()),
@@ -501,6 +501,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 format!("ws://{actual_addr}")
             };
+
+            notifications::spawn_dispatcher(
+                Arc::clone(&runtime),
+                network.public_origin.clone(),
+            );
 
             let active_relay = relay_client::RelayConfig::load(&data_root);
             let relay_app = app.clone();

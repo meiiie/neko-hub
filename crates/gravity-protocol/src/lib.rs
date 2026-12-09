@@ -978,6 +978,20 @@ pub struct HubSettings {
     pub device_alias: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub greeting_name: Option<String>,
+    #[serde(default = "default_true")]
+    pub notify_on_approval: bool,
+    #[serde(default = "default_true")]
+    pub notify_on_turn_done: bool,
+    #[serde(default = "default_true")]
+    pub notify_on_error: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ntfy_topic_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telegram_bot_token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telegram_chat_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webhook_url: Option<String>,
 }
 
 impl Default for HubSettings {
@@ -995,6 +1009,13 @@ impl Default for HubSettings {
             sound_notifications: false,
             device_alias: None,
             greeting_name: None,
+            notify_on_approval: true,
+            notify_on_turn_done: true,
+            notify_on_error: true,
+            ntfy_topic_url: None,
+            telegram_bot_token: None,
+            telegram_chat_id: None,
+            webhook_url: None,
         }
     }
 }

@@ -71,6 +71,28 @@ struct HubWebView: UIViewRepresentable {
             self.onThemeChanged = onThemeChanged
             self.onLoadingChanged = onLoadingChanged
             self.onLoadError = onLoadError
+            super.init()
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(handleOpenSessionNotification(_:)),
+                name: .nekoHubOpenSession,
+                object: nil
+            )
+        }
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+
+        @objc private func handleOpenSessionNotification(_ note: Notification) {
+            guard let sid = note.userInfo?["sessionId"] as? String,
+                  !sid.isEmpty,
+                  let key = activeKey,
+                  let webView = pool[key],
+                  let jsonData = try? JSONSerialization.data(withJSONObject: [sid]),
+                  let jsonArr = String(data: jsonData, encoding: .utf8) else { return }
+            let js = "window.__nekohubOpenSession && window.__nekohubOpenSession(\(jsonArr)[0]);"
+            webView.evaluateJavaScript(js, completionHandler: nil)
         }
 
         func activate(target: ActiveWebTarget, nonce: UUID) {
@@ -231,8 +253,15 @@ struct HubWebView: UIViewRepresentable {
                 case "notify":
                     let title = body["title"] as? String ?? "NekoHub"
                     let text = body["body"] as? String ?? ""
+                    let sessionId = body["sessionId"] as? String
+                    let kind = body["kind"] as? String ?? "info"
                     if UIApplication.shared.applicationState != .active || (body["force"] as? Bool == true) {
-                        NotificationService.shared.postLocalNotification(title: title, body: text)
+                        NotificationService.shared.postLocalNotification(
+                            title: title,
+                            body: text,
+                            sessionId: sessionId,
+                            kind: kind
+                        )
                     }
                 case "copyText":
                     if let text = body["text"] as? String {

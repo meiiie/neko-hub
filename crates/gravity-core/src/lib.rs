@@ -722,6 +722,11 @@ impl HubRuntime {
         self.settings.read().await.clone()
     }
 
+    pub async fn session_title_for(&self, session_id: &str) -> Option<String> {
+        let sessions = self.sessions.read().await;
+        sessions.get(session_id).map(|s| s.title.clone())
+    }
+
     pub async fn update_settings(&self, settings: HubSettings) -> Result<HubSettings, CoreError> {
         self.state_db.lock().await.save_settings(&settings)?;
         *self.settings.write().await = settings.clone();
@@ -916,24 +921,13 @@ impl HubRuntime {
             .collect();
 
         list.sort_by(|a, b| {
-            let a_app_ts = a
-                .sessions
-                .iter()
-                .find(|s| s.origin != SessionOrigin::AntigravityCli)
-                .map_or("", |s| s.updated_at.as_str());
-            let b_app_ts = b
-                .sessions
-                .iter()
-                .find(|s| s.origin != SessionOrigin::AntigravityCli)
-                .map_or("", |s| s.updated_at.as_str());
             let a_any_ts = a.sessions.first().map_or("", |s| s.updated_at.as_str());
             let b_any_ts = b.sessions.first().map_or("", |s| s.updated_at.as_str());
-            let a_has_app = !a_app_ts.is_empty();
-            let b_has_app = !b_app_ts.is_empty();
-            b_has_app
-                .cmp(&a_has_app)
-                .then_with(|| b.active_count.cmp(&a.active_count))
-                .then_with(|| b_app_ts.cmp(a_app_ts))
+            let a_has_sessions = !a.sessions.is_empty();
+            let b_has_sessions = !b.sessions.is_empty();
+            b.active_count
+                .cmp(&a.active_count)
+                .then_with(|| b_has_sessions.cmp(&a_has_sessions))
                 .then_with(|| b_any_ts.cmp(a_any_ts))
                 .then_with(|| a.name.cmp(&b.name))
         });
