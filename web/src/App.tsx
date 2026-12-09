@@ -1606,7 +1606,7 @@ export default function App() {
       if (activeSessionId) setActiveView('session');
       else openNewConversation();
       void api
-        .usePrompt(item.id)
+        .recordPromptUsage(item.id)
         .then(({ prompt: updated }) => {
           setSavedPrompts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         })

@@ -441,6 +441,7 @@ export const Composer = memo(function Composer({
                   )}
                   {img.status === 'processing' && (
                     <div
+                      role="status"
                       aria-label={m.iosInstaller.processing}
                       className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35"
                     >

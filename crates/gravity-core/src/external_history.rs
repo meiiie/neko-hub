@@ -45,33 +45,38 @@ pub fn scan_external_harness_history(max_per_provider: usize) -> Vec<SessionSumm
     ));
     out.extend(scan_neko_history(&home, max_per_provider));
 
-    // Also scan isolated per-nick directories under ~/.gravity-hub/accounts/
-    let accounts_root = home.join(".gravity-hub").join("accounts");
-    if let Ok(entries) = std::fs::read_dir(accounts_root.join("claude_code")) {
-        for entry in entries.flatten() {
-            let dir = entry.path();
-            if dir.is_dir() {
-                let nick = entry.file_name().to_string_lossy().to_string();
-                out.extend(scan_claude_history(&dir.join("projects"), 10, &nick));
+    // Also scan isolated per-nick directories under ~/.nekohub/accounts/ (plus legacy ~/.gravity-hub/accounts/)
+    for root_name in [
+        gravity_protocol::HUB_DIR_NAME,
+        gravity_protocol::LEGACY_HUB_DIR_NAME,
+    ] {
+        let accounts_root = home.join(root_name).join("accounts");
+        if let Ok(entries) = std::fs::read_dir(accounts_root.join("claude_code")) {
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if dir.is_dir() {
+                    let nick = entry.file_name().to_string_lossy().to_string();
+                    out.extend(scan_claude_history(&dir.join("projects"), 10, &nick));
+                }
             }
         }
-    }
-    if let Ok(entries) = std::fs::read_dir(accounts_root.join("codex")) {
-        for entry in entries.flatten() {
-            let dir = entry.path();
-            if dir.is_dir() {
-                let nick = entry.file_name().to_string_lossy().to_string();
-                out.extend(scan_codex_history(&dir.join("sessions"), 10, &nick));
+        if let Ok(entries) = std::fs::read_dir(accounts_root.join("codex")) {
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if dir.is_dir() {
+                    let nick = entry.file_name().to_string_lossy().to_string();
+                    out.extend(scan_codex_history(&dir.join("sessions"), 10, &nick));
+                }
             }
         }
-    }
-    if let Ok(entries) = std::fs::read_dir(accounts_root.join("open_code")) {
-        for entry in entries.flatten() {
-            let dir = entry.path();
-            if dir.is_dir() {
-                let nick = entry.file_name().to_string_lossy().to_string();
-                let db = dir.join("data").join("opencode").join("opencode.db");
-                out.extend(scan_opencode_sqlite(&db, 10, &nick));
+        if let Ok(entries) = std::fs::read_dir(accounts_root.join("open_code")) {
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if dir.is_dir() {
+                    let nick = entry.file_name().to_string_lossy().to_string();
+                    let db = dir.join("data").join("opencode").join("opencode.db");
+                    out.extend(scan_opencode_sqlite(&db, 10, &nick));
+                }
             }
         }
     }
@@ -157,15 +162,18 @@ pub fn load_external_session_timeline(
 fn find_claude_session_file(home: &Path, session_id: &str) -> Option<PathBuf> {
     let filename = format!("{session_id}.jsonl");
     let mut roots = vec![home.join(".claude").join("projects")];
-    if let Ok(entries) = std::fs::read_dir(
-        home.join(".gravity-hub")
-            .join("accounts")
-            .join("claude_code"),
-    ) {
-        for entry in entries.flatten() {
-            let dir = entry.path().join("projects");
-            if dir.is_dir() {
-                roots.push(dir);
+    for root_name in [
+        gravity_protocol::HUB_DIR_NAME,
+        gravity_protocol::LEGACY_HUB_DIR_NAME,
+    ] {
+        if let Ok(entries) =
+            std::fs::read_dir(home.join(root_name).join("accounts").join("claude_code"))
+        {
+            for entry in entries.flatten() {
+                let dir = entry.path().join("projects");
+                if dir.is_dir() {
+                    roots.push(dir);
+                }
             }
         }
     }
@@ -179,12 +187,17 @@ fn find_claude_session_file(home: &Path, session_id: &str) -> Option<PathBuf> {
 
 fn find_codex_session_file(home: &Path, session_id: &str) -> Option<PathBuf> {
     let mut roots = vec![home.join(".codex").join("sessions")];
-    if let Ok(entries) = std::fs::read_dir(home.join(".gravity-hub").join("accounts").join("codex"))
-    {
-        for entry in entries.flatten() {
-            let dir = entry.path().join("sessions");
-            if dir.is_dir() {
-                roots.push(dir);
+    for root_name in [
+        gravity_protocol::HUB_DIR_NAME,
+        gravity_protocol::LEGACY_HUB_DIR_NAME,
+    ] {
+        if let Ok(entries) = std::fs::read_dir(home.join(root_name).join("accounts").join("codex"))
+        {
+            for entry in entries.flatten() {
+                let dir = entry.path().join("sessions");
+                if dir.is_dir() {
+                    roots.push(dir);
+                }
             }
         }
     }
@@ -216,17 +229,22 @@ fn opencode_db_candidates(home: &Path) -> Vec<PathBuf> {
             .join("opencode")
             .join("opencode.db"),
     ];
-    if let Ok(entries) =
-        std::fs::read_dir(home.join(".gravity-hub").join("accounts").join("open_code"))
-    {
-        for entry in entries.flatten() {
-            let db = entry
-                .path()
-                .join("data")
-                .join("opencode")
-                .join("opencode.db");
-            if db.is_file() {
-                out.push(db);
+    for root_name in [
+        gravity_protocol::HUB_DIR_NAME,
+        gravity_protocol::LEGACY_HUB_DIR_NAME,
+    ] {
+        if let Ok(entries) =
+            std::fs::read_dir(home.join(root_name).join("accounts").join("open_code"))
+        {
+            for entry in entries.flatten() {
+                let db = entry
+                    .path()
+                    .join("data")
+                    .join("opencode")
+                    .join("opencode.db");
+                if db.is_file() {
+                    out.push(db);
+                }
             }
         }
     }
@@ -1006,6 +1024,7 @@ fn is_codex_bootstrap_prompt(trimmed: &str) -> bool {
         || trimmed.starts_with("<INSTRUCTIONS>")
         || trimmed.starts_with("<permissions instructions>")
         || trimmed.starts_with("<collaboration_mode>")
+        || trimmed.contains("[NEKOHUB CHIEF-OF-STAFF BRIEF]")
         || trimmed.contains("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]")
 }
 
@@ -1301,7 +1320,9 @@ fn scan_codex_history(
                 && let Some(msg) = v.pointer("/payload/message").and_then(Value::as_str)
             {
                 let trimmed = msg.trim();
-                if trimmed.contains("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]") {
+                if trimmed.contains("[NEKOHUB CHIEF-OF-STAFF BRIEF]")
+                    || trimmed.contains("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]")
+                {
                     skip_butler_file = true;
                     break;
                 }
@@ -1316,7 +1337,9 @@ fn scan_codex_history(
                 for item in arr {
                     if let Some(t) = item.get("text").and_then(Value::as_str) {
                         let trimmed = t.trim();
-                        if trimmed.contains("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]") {
+                        if trimmed.contains("[NEKOHUB CHIEF-OF-STAFF BRIEF]")
+                            || trimmed.contains("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]")
+                        {
                             skip_butler_file = true;
                             break;
                         }

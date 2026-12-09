@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-GravityHub builds on the following open-source libraries and protocols:
+NekoHub builds on the following open-source libraries and protocols:
 
 - **Tokio** (MIT) — Async runtime for Rust
 - **Axum & Tower** (MIT) — Ergonomic HTTP/WebSocket server framework

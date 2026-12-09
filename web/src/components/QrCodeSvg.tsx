@@ -19,7 +19,7 @@ export function QrCodeSvg({
       className={className}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="Mã QR kết nối GravityHub"
+      aria-label="Mã QR kết nối NekoHub"
     >
       <rect width={viewBox} height={viewBox} fill="#ffffff" />
       {matrix.map((row, y) =>

@@ -1,5 +1,10 @@
+pub mod hub_paths;
 pub mod path;
 
+pub use hub_paths::{
+    HUB_DIR_NAME, LEGACY_HUB_DIR_NAME, MigrationOutcome, canonical_cli_project_dir,
+    legacy_cli_project_dir, migrate_legacy_hub_dir, resolve_hub_root,
+};
 pub use path::{NormalizedWorkspace, normalize_workspace_path};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

@@ -622,17 +622,20 @@ impl HubRuntime {
 }
 
 /// Extracts the clean human prompt if a persisted `UserMessage` contains an internal
-/// `[GRAVITYHUB CHIEF-OF-STAFF BRIEF]` or `[LIVE FLEET SNAPSHOT]` wrapper.
+/// `[NEKOHUB CHIEF-OF-STAFF BRIEF]` (or legacy `[GRAVITYHUB CHIEF-OF-STAFF BRIEF]`) or
+/// `[LIVE FLEET SNAPSHOT]` wrapper.
 fn strip_internal_butler_wrapper(raw: &str) -> &str {
-    const MARKERS: [&str; 5] = [
+    const MARKERS: [&str; 6] = [
         "Tin nhắn của chủ nhân:",
+        "[/NEKOHUB CHIEF-OF-STAFF BRIEF]",
         "[/GRAVITYHUB CHIEF-OF-STAFF BRIEF]",
         "[/LIVE FLEET SNAPSHOT]",
         "[USER REQUEST]",
         "[YÊU CẦU NGƯỜI DÙNG]",
     ];
     let trimmed = raw.trim();
-    if !trimmed.starts_with("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]")
+    if !trimmed.starts_with("[NEKOHUB CHIEF-OF-STAFF BRIEF]")
+        && !trimmed.starts_with("[GRAVITYHUB CHIEF-OF-STAFF BRIEF]")
         && !trimmed.starts_with("[LIVE FLEET SNAPSHOT")
     {
         return trimmed;

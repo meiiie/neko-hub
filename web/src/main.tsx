@@ -24,10 +24,10 @@ if ('serviceWorker' in navigator && (window.isSecureContext || window.location.h
 
 createRoot(document.getElementById('root')!, {
   onCaughtError: (error, errorInfo) => {
-    console.error('[GravityHub caught]', error, errorInfo.componentStack);
+    console.error('[NekoHub caught]', error, errorInfo.componentStack);
   },
   onUncaughtError: (error, errorInfo) => {
-    console.error('[GravityHub uncaught]', error, errorInfo.componentStack);
+    console.error('[NekoHub uncaught]', error, errorInfo.componentStack);
   },
 }).render(
   <StrictMode>

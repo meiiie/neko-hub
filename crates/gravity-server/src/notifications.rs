@@ -346,7 +346,11 @@ pub fn spawn_dispatcher(runtime: Arc<HubRuntime>, public_origin: Option<String>)
                     })
                 }
                 HubEventPayload::SessionStatusChanged { status, title } => {
-                    let Some(session_id) = published.session_id.as_deref().or(event.session_id.as_deref()) else {
+                    let Some(session_id) = published
+                        .session_id
+                        .as_deref()
+                        .or(event.session_id.as_deref())
+                    else {
                         continue;
                     };
                     let prior = prev_status.insert(session_id.to_string(), status);

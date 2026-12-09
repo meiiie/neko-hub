@@ -1499,13 +1499,12 @@ impl HubRuntime {
 
     pub async fn save_butler_config(&self, cfg: &ButlerConfig) -> Result<(), CoreError> {
         self.state_db.lock().await.save_butler_config(cfg)?;
-        // Mirror BUTLER.md and MEMORY.md to ~/.gravity-hub/butler/ so CLI harnesses can inspect them too
-        if let Some(home) = dirs::home_dir() {
-            let dir = home.join(".gravity-hub").join("butler");
-            if std::fs::create_dir_all(&dir).is_ok() {
-                let _ = std::fs::write(dir.join("BUTLER.md"), &cfg.instructions_md);
-                let _ = std::fs::write(dir.join("MEMORY.md"), &cfg.memory_md);
-            }
+        // Mirror BUTLER.md and MEMORY.md to ~/.nekohub/butler/ so CLI harnesses can inspect them too
+        let hub_root = gravity_protocol::resolve_hub_root(None, dirs::home_dir().as_deref());
+        let dir = hub_root.join("butler");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            let _ = std::fs::write(dir.join("BUTLER.md"), &cfg.instructions_md);
+            let _ = std::fs::write(dir.join("MEMORY.md"), &cfg.memory_md);
         }
         Ok(())
     }

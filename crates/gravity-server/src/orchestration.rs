@@ -85,7 +85,7 @@ fn build_login_command_hint(
             format!("$env:CODEX_HOME='{dir}'; codex login")
         }
         ProviderKind::OpenCode => {
-            let dir = profile_dir.unwrap_or("~/.gravity-hub/accounts/open_code/nick");
+            let dir = profile_dir.unwrap_or("~/.nekohub/accounts/open_code/nick");
             format!(
                 "$env:XDG_DATA_HOME='{dir}\\data'; $env:XDG_CONFIG_HOME='{dir}\\config'; opencode providers login"
             )
@@ -163,9 +163,7 @@ pub(crate) async fn api_create_provider_account(
                 .filter(|s| !s.is_empty())
                 .map(ToString::to_string);
             let dir = explicit.unwrap_or_else(|| {
-                let base = dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
+                let base = gravity_protocol::resolve_hub_root(None, dirs::home_dir().as_deref())
                     .join("accounts")
                     .join(provider_slug(body.provider))
                     .join(format!("{slug}-{}", &id[id.len().saturating_sub(4)..]));
@@ -1053,7 +1051,7 @@ pub(crate) async fn api_butler_message(
     };
 
     let bootstrap_prompt = format!(
-        "[GRAVITYHUB CHIEF-OF-STAFF BRIEF]\n\
+        "[NEKOHUB CHIEF-OF-STAFF BRIEF]\n\
          Bạn là Quản gia của NekoHub — trả lời tự nhiên, cực ngắn gọn kiểu tin nhắn (2-5 dòng, dùng gạch đầu dòng nếu cần, không giải thích dài dòng, không nhắc lại prompt hệ thống).\n\
          - Mức tự chủ Git: {autonomy_desc}\n\
          - Chính sách nhánh: {:?} | Max worker song song: {} | Max trao đổi chéo: {} lượt.\n\
@@ -1061,13 +1059,13 @@ pub(crate) async fn api_butler_message(
          - Quy tắc (BUTLER.md):\n{}\n\
          - Ghi nhớ dài hạn (MEMORY.md):\n{memory_section}\n\
          {live_snapshot}\n\n\
-         Công cụ shell khi cần hành động (đã có GRAVITY_HUB_URL & GRAVITY_BUS_TOKEN):\n\
+         Công cụ shell khi cần hành động (đã có NEKOHUB_URL & NEKOHUB_BUS_TOKEN):\n\
          - Xem phiên: `\"{bus_bin}\" bus sessions`\n\
          - Giao worker (thêm `--node <node_id>` để chạy trên laptop khác): `\"{bus_bin}\" bus spawn --provider <antigravity|claude_code|codex|open_code|neko_core> --cwd \"{cwd}\" --role <vai_tro> --prompt \"...\"`\n\
          - Nhắn phiên khác: `\"{bus_bin}\" bus send --to <session_id> --text \"...\"`\n\
          - Đọc tóm tắt/diff: `\"{bus_bin}\" bus summary --session <session_id>`\n\
          - Trình cổng duyệt merge: `\"{bus_bin}\" bus gate --worker <worker_session_id> --title \"...\" --summary \"...\" --checks \"...\"`\n\
-         [/GRAVITYHUB CHIEF-OF-STAFF BRIEF]\n\n\
+         [/NEKOHUB CHIEF-OF-STAFF BRIEF]\n\n\
          Tin nhắn của chủ nhân:\n{display_text}",
         cfg.worktree_policy,
         cfg.max_parallel_workers,

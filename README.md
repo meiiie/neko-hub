@@ -2,7 +2,7 @@
 
 High-performance **Rust** multi-harness AI control plane and installable **Web / iOS App** (`meiiie/neko-hub`) for orchestrating **Antigravity, Claude Code, Codex, OpenCode, and Neko Core** across multiple computers from a single calm screen — powered by an intelligent **Butler (Quản gia)**, scoped per-harness multi-account isolation, and 1-line Laptop #2 peer installation.
 
-- **Single native binary**: `8.54 MB` (`gravity-hub.exe` with code-split React 19 + Tailwind v4 PWA, offline `Inter` & `JetBrains Mono` fonts, 14-language syntax highlighter, and client-side QR pairing; **`15.39 MB` live idle RSS**)
+- **Single native binary**: `nekohub.exe` with code-split React 19 + Tailwind v4 PWA, offline `Inter` & `JetBrains Mono` Vietnamese+Latin fonts, 14-language syntax highlighter, client-side QR pairing, built-in OS lockfile, and 5 MiB UTF-8 rotating logs (**`15.39 MB` live idle RSS**)
 - **Zero `unsafe` Rust**: `#![forbid(unsafe_code)]` across all workspace crates, pre-extractor Axum `auth_middleware` (`401` on all unauthenticated routes)
 - **All Antigravity projects & sessions**: auto-discovers `~/.gemini/config/projects/*.json` (including empty projects like `CLI Project`), Antigravity App & CLI SQLite DBs, and live `agy acp` sessions with exact `transcript_full.jsonl` `+N -M` diff stats
 - **100% Antigravity Remote Control UX parity**: `+ New Conversation` welcome canvas with Double-Deck Composer (`This Computer · Project · Local Checkout`), live `@` file mention & `/` slash/skill autocomplete, `Local Permissions` (`Request Review`..`Turbo` auto-approve), `Customizations` browser, `Settings` modal (SQLite WAL persisted + embedded QR), two-tab `Changes` / `Info` drawer, and Obsidian/Paper dual WCAG themes
@@ -27,7 +27,7 @@ Measured by `.\target\release\gravity-harness.exe --all` and live Playwright scr
 | Metric | Measured Result | Runs | Errors |
 | --- | --- | --- | --- |
 | Release single-binary size (code-split PWA + offline fonts + hljs + QR) | **8.54 MB** (`29.3 kB` gzip main JS) | — | 0 |
-| Live running server idle RSS (`gravity-hub.exe`) | **15.39 MB** | — | 0 |
+| Live running server idle RSS (`nekohub.exe`) | **15.39 MB** | — | 0 |
 | Vault SQLite summary scan (P50 / min) | **2.00 ms** / **1.87 ms** (**3.68× faster**) | 11 | 0 |
 | Full JSONL parse + exact full-diff enrichment (`16.25 MB`, 60 files) | **164.37 MB/s** (**100% parsed**) | 7 | 0 |
 | Real session O(1) incremental cache (`2,491` items, cold -> warm P50) | **18.86 ms -> 2.22 ms** (**8.51× faster**) | 5 | 0 |
@@ -82,8 +82,8 @@ pnpm -C web build
 # 2. Build optimized single binary
 cargo build --release -p gravity-server
 
-# 3. Start GravityHub (prints a one-click pairing URL)
-./target/release/gravity-hub serve --bind 127.0.0.1:7420
+# 3. Start NekoHub (prints a one-click pairing URL)
+./target/release/nekohub serve --bind 127.0.0.1:7420
 ```
 
 Open the printed `Pair URL` (`http://127.0.0.1:7420/#token=...`) in your browser. The PWA exchanges the token for an `HttpOnly; SameSite=Strict` cookie and immediately removes `#token=` from the address bar.
@@ -93,7 +93,7 @@ For remote access from your phone over Cloudflare Tunnel + Zero Trust or Tailsca
 ## Repository Layout
 
 ```text
-GravityHub/
+NekoHub/
 ├── AGENTS.md                   # Engineering contract & single-owner map
 ├── CLAUDE.md                   # Pointer to AGENTS.md
 ├── Cargo.toml                  # Rust workspace (edition 2024, forbid unsafe_code)

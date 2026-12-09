@@ -238,9 +238,14 @@ pub fn read_summaries_db(
         let cli_dir = crate::registry::ensure_cli_project_dir();
         let cli_dir_display = cli_dir.to_string_lossy().to_string();
         let cli_dir_norm = normalize_workspace_path(&cli_dir_display);
-        let cli_dir_key = cli_dir_norm
-            .as_ref()
-            .map_or_else(|| "default-cli-project".to_string(), |n| n.group_key.clone());
+        let cli_dir_key = cli_dir_norm.as_ref().map_or_else(
+            || "default-cli-project".to_string(),
+            |n| n.group_key.clone(),
+        );
+        let legacy_cli_key = gravity_protocol::legacy_cli_project_dir(dirs::home_dir().as_deref())
+            .to_str()
+            .and_then(normalize_workspace_path)
+            .map(|n| n.group_key);
         let cli_display_norm = cli_dir_norm
             .as_ref()
             .map_or(cli_dir_display, |n| n.display_path.clone());
@@ -251,22 +256,30 @@ pub fn read_summaries_db(
             // (often with empty `workspace_uris`). Always group them under `CLI Project` so mobile & web
             // match Antigravity Desktop 1:1 instead of burying them under `General`.
             let path = normalized
+                .filter(|n| legacy_cli_key.as_deref() != Some(n.group_key.as_str()))
                 .map(|n| n.display_path)
                 .or(Some(cli_display_norm));
             (path, cli_dir_key, "CLI Project".to_string())
         } else {
             match normalized {
                 Some(n) => {
-                    let display_name = if cli_dir_key == n.group_key {
-                        "CLI Project".to_string()
+                    let is_cli_path = cli_dir_key == n.group_key
+                        || legacy_cli_key.as_deref() == Some(n.group_key.as_str());
+                    if is_cli_path {
+                        (
+                            Some(cli_display_norm),
+                            cli_dir_key,
+                            "CLI Project".to_string(),
+                        )
                     } else {
-                        n.project_name
-                    };
-                    (Some(n.display_path), n.group_key, display_name)
+                        (Some(n.display_path), n.group_key, n.project_name)
+                    }
                 }
-                None if origin == SessionOrigin::AntigravityCli => {
-                    (Some(cli_display_norm), cli_dir_key, "CLI Project".to_string())
-                }
+                None if origin == SessionOrigin::AntigravityCli => (
+                    Some(cli_display_norm),
+                    cli_dir_key,
+                    "CLI Project".to_string(),
+                ),
                 None => (None, "__unassigned__".to_string(), "General".to_string()),
             }
         };

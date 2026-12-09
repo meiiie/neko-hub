@@ -1,4 +1,4 @@
-# Contributing to GravityHub
+# Contributing to NekoHub
 
 Read [AGENTS.md](./AGENTS.md) before making changes.
 
@@ -14,6 +14,7 @@ Read [AGENTS.md](./AGENTS.md) before making changes.
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-pnpm -C web typecheck && pnpm -C web build
+pnpm -C web lint && pnpm -C web typecheck && pnpm -C web test && pnpm -C web build
+pnpm -C apps/relay typecheck && pnpm -C apps/relay test
 cargo run --release -p gravity-harness -- --all
 ```

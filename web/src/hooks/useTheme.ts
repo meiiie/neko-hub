@@ -4,11 +4,13 @@ import { syncNativeTheme } from '../lib/nativeBridge';
 
 export type ThemeMode = 'dark' | 'light';
 
-const STORAGE_KEY = 'gravityhub-theme';
+const STORAGE_KEY = 'nekohub-theme';
+const LEGACY_STORAGE_KEY = 'gravityhub-theme';
 
 function readInitialTheme(): ThemeMode {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const saved =
+      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // ignore storage access errors

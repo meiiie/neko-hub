@@ -776,7 +776,7 @@ pub(crate) async fn api_activate_account(
     let _ = state.runtime.set_active_saved_account(&id).await;
     Json(json!({
         "ok": true,
-        "message": "Đã chuyển slot đăng nhập Antigravity trong OS Keyring. Khởi động lại dịch vụ GravityHub-Server để agy acp nạp phiên mới."
+        "message": "Đã chuyển slot đăng nhập Antigravity trong OS Keyring. Khởi động lại dịch vụ NekoHub-Server để agy acp nạp phiên mới."
     }))
     .into_response()
 }

@@ -7,7 +7,7 @@ REPO="${NEKOHUB_REPO:-meiiie/neko-hub}"
 PORT="${NEKOHUB_PORT:-7420}"
 RELAY_URL="${NEKOHUB_RELAY_URL:-https://nekohub.holilihu.online}"
 SETUP_KEY="${NEKOHUB_SETUP_KEY:-}"
-HUB_ROOT="${HOME}/.gravity-hub"
+HUB_ROOT="${HOME}/.nekohub"
 BIN_DIR="${HUB_ROOT}/bin"
 BIN_PATH="${BIN_DIR}/nekohub"
 

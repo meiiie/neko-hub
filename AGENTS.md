@@ -1,6 +1,6 @@
-# GravityHub — Engineering Contract (Single Source of Truth)
+# NekoHub — Engineering Contract (Single Source of Truth)
 
-GravityHub is a high-performance Rust local control plane and installable Web/Mobile PWA for controlling Google Antigravity (App & CLI via native ACP) and future coding agents (Codex, Claude Code) remotely with sub-millisecond relay overhead.
+NekoHub (by Neko Core) is a high-performance Rust local control plane and installable Web/Mobile PWA for controlling Google Antigravity (App & CLI via native ACP), Claude Code, Codex, OpenCode, and Neko Core remotely with sub-millisecond relay overhead.
 
 ## Repository Map (Single Owner per Subsystem)
 
@@ -23,10 +23,16 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Frontend typecheck and production build (embedded into gravity-server)
+# Frontend lint, typecheck, test and production build (embedded into gravity-server)
 pnpm -C web install --frozen-lockfile
+pnpm -C web lint
 pnpm -C web typecheck
+pnpm -C web test
 pnpm -C web build
+
+# Cloud Relay Worker typecheck & unit tests
+pnpm -C apps/relay typecheck
+pnpm -C apps/relay test
 
 # Release binary build + Harness benchmark & compliance audit
 cargo build --release -p gravity-server

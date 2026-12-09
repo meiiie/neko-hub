@@ -205,7 +205,9 @@ let lastGroupedSnapshot: IncrementalGroupSnapshot | null = null;
 export function stripInternalButlerBrief(raw: string): string {
   if (!raw) return raw;
   let cleaned = raw;
-  const briefEnd = cleaned.indexOf('[/GRAVITYHUB');
+  const nekoBriefEnd = cleaned.indexOf('[/NEKOHUB');
+  const legacyBriefEnd = cleaned.indexOf('[/GRAVITYHUB');
+  const briefEnd = nekoBriefEnd !== -1 ? nekoBriefEnd : legacyBriefEnd;
   if (briefEnd !== -1) {
     const closeBracket = cleaned.indexOf(']', briefEnd);
     if (closeBracket !== -1) {

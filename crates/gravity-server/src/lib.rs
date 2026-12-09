@@ -5,6 +5,7 @@ pub mod desktop_bridge;
 pub mod fleet;
 mod handlers;
 pub mod ios_installer;
+pub mod lifecycle;
 pub mod notifications;
 pub mod orchestration;
 pub mod relay_client;

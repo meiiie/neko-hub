@@ -43,7 +43,7 @@ export function renderLandingHtml(
   <link rel="icon" type="image/png" href="/neko-peek.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
   <style>
     :root {
       color-scheme: light;
@@ -96,6 +96,7 @@ export function renderLandingHtml(
       background: var(--bg);
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size-adjust: from-font;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -1609,9 +1610,9 @@ export function renderLandingHtml(
           title: 'Claude Code',
           model: 'Claude Code · Opus 4.6',
           prompt: 'Rà soát toàn bộ module đồng bộ Rust và viết thêm unit test chống lặp phản hồi.',
-          intro: 'Đã hoàn tất phân tích concurrency trong gravity-core:',
+          intro: 'Đã hoàn tất phân tích concurrency trong nekohub-core:',
           steps: ['Thêm đối chiếu đa bước live_item_covered_by_disk', 'Chạy cargo test --workspace (23/23 pass)'],
-          p1: 'Rà soát concurrency trong gravity-core và chạy unit test.',
+          p1: 'Rà soát concurrency trong nekohub-core và chạy unit test.',
           p2: 'Claude Code đã vá xong sync.rs và đẩy toàn bộ thay đổi vào workspace.',
           cmd: 'Chạy <strong>cargo test --workspace</strong> — chạm để duyệt.'
         },

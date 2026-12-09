@@ -1852,14 +1852,14 @@ async fn run_ios_install_job(
             ExtensionsBehavior::RegisterAll,
         ))
         .storage(Box::new(KeyringStorage::new("gravityhub".to_string())))
-        .machine_name("GravityHub".to_string())
+        .machine_name("NekoHub".to_string())
         .build();
 
     installer
         .set_job(
             "signing",
             48,
-            "Đang ký gói GravityHub.ipa và đẩy qua cáp USB...",
+            "Đang ký gói NekoHub iOS và đẩy qua cáp USB...",
             None,
             None,
         )
@@ -1893,7 +1893,7 @@ async fn run_ios_install_job(
                 inst.set_job(
                     "installing",
                     pct,
-                    format!("Đang cài GravityHub qua USB lên iPhone... ({pct}%)"),
+                    format!("Đang cài NekoHub qua USB lên iPhone... ({pct}%)"),
                     None,
                     None,
                 )

@@ -490,3 +490,123 @@ fn workspace_path_normalization_is_idempotent_and_equivalent_across_encodings() 
         }
     }
 }
+
+#[test]
+fn forbids_vbscript_in_installers() {
+    let installer_files = [
+        "crates/gravity-setup/src/installer.rs",
+        "apps/relay/src/install_scripts.ts",
+        "tools/install.ps1",
+        "tools/install-peer.ps1",
+        "tools/add-account-slot.ps1",
+    ];
+    for rel in installer_files {
+        let src = read_text(rel);
+        for (idx, line) in src.lines().enumerate() {
+            let lower = line.to_ascii_lowercase();
+            // Allow only non-code test assertion lines checking absence of `.vbs`.
+            if lower.contains("assert!") || lower.contains("assert.ok(") {
+                continue;
+            }
+            // Allow cleanup lines removing legacy `.vbs` files on migration, forbid creation/execution.
+            let is_cleanup_only = lower.contains("remove_file")
+                || lower.contains("remove-item")
+                || lower.contains("ends_with(\".vbs\")");
+            if is_cleanup_only {
+                continue;
+            }
+            assert!(
+                !lower.contains(".vbs") && !lower.contains("wscript.exe"),
+                "VBScript regression in `{rel}:{}` — Windows 11 deprecates VBScript; use native `nekohub-service.exe --supervise` instead",
+                idx + 1
+            );
+        }
+    }
+}
+
+#[test]
+fn enforces_utf8_safe_powershell_in_setup() {
+    let src = read_text("crates/gravity-setup/src/installer.rs");
+    assert!(
+        src.contains("-EncodedCommand"),
+        "gravity-setup must invoke PowerShell with UTF-16LE `-EncodedCommand` to prevent OEM mojibake"
+    );
+    assert!(
+        src.contains("UTF8Encoding"),
+        "gravity-setup must set UTF-8 console output encoding for PowerShell"
+    );
+    assert!(
+        src.contains("probe_local_health"),
+        "gravity-setup must verify `/healthz` in pure Rust so Vietnamese errors stay valid UTF-8"
+    );
+}
+
+#[test]
+fn enforces_nekohub_brand_hygiene_in_user_surfaces() {
+    let user_files = [
+        "crates/gravity-setup/src/installer.rs",
+        "crates/gravity-setup/src/win_gui.rs",
+        "apps/relay/src/install_scripts.ts",
+        "apps/relay/src/landing_html.ts",
+        "apps/relay/src/download_html.ts",
+        "apps/relay/src/docs_html.ts",
+        "apps/relay/src/portal_html.ts",
+        "tools/install.ps1",
+        "tools/install-peer.ps1",
+        "tools/install.sh",
+        "web/src/components/QrCodeSvg.tsx",
+        "web/src/main.tsx",
+    ];
+    for rel in user_files {
+        let src = read_text(rel);
+        for (idx, line) in src.lines().enumerate() {
+            let lower = line.to_ascii_lowercase();
+            if !lower.contains("gravityhub") && !lower.contains("gravity-hub") {
+                continue;
+            }
+            // Allow explicit legacy cleanup / migration tokens ONLY.
+            let allowed_legacy = lower.contains("legacy_hub_dir_name")
+                || lower.contains("stop-scheduledtask")
+                || lower.contains("unregister-scheduledtask")
+                || lower.contains("gravityhub-server")
+                || lower.contains("gravity-hub.exe")
+                || lower.contains("stop-process")
+                || lower.contains("legacy");
+            assert!(
+                allowed_legacy,
+                "Brand leak in user-facing file `{rel}:{}`: `{}` (expected NekoHub / .nekohub)",
+                idx + 1,
+                line.trim()
+            );
+        }
+    }
+}
+
+#[test]
+fn enforces_vietnamese_font_subsets_and_fallback_stability() {
+    let fonts_css = read_text("web/src/fonts.css");
+    assert!(
+        fonts_css.contains("inter-vietnamese-400-normal.woff2")
+            && fonts_css.contains("inter-vietnamese-700-normal.woff2")
+            && fonts_css.contains("jetbrains-mono-vietnamese-400-normal.woff2"),
+        "web/src/fonts.css must bundle offline Vietnamese WOFF2 subsets for Inter & JetBrains Mono"
+    );
+
+    let index_css = read_text("web/src/index.css");
+    assert!(
+        index_css.contains("font-size-adjust: from-font"),
+        "web/src/index.css must declare `font-size-adjust: from-font` for CLS-free font fallback"
+    );
+
+    let relay_chrome = read_text("apps/relay/src/shared_chrome.ts");
+    assert!(
+        relay_chrome.contains("font-size-adjust: from-font"),
+        "apps/relay/src/shared_chrome.ts must declare `font-size-adjust: from-font`"
+    );
+
+    let win_gui = read_text("crates/gravity-setup/src/win_gui.rs");
+    assert!(
+        win_gui.contains("DT_WORDBREAK") && win_gui.contains("CLEARTYPE_QUALITY"),
+        "NekoHubSetup GUI must render multiline ClearType Vietnamese text cleanly"
+    );
+}

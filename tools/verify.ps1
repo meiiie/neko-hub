@@ -26,15 +26,12 @@ function Import-VcVars64 {
 }
 
 $extraPaths = @(
-    'C:\Users\Admin\.cargo\bin',
+    "$env:USERPROFILE\.cargo\bin",
     'C:\Program Files\Git\cmd',
     'C:\Program Files\nodejs',
-    'C:\Users\Admin\AppData\Roaming\npm'
+    "$env:APPDATA\npm"
 ) | Where-Object { Test-Path $_ }
 $env:Path = ($extraPaths -join ';') + ';' + [System.Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
-if (-not $env:CARGO_TARGET_DIR -and (Test-Path 'C:\Users\Admin\.gravity-hub')) {
-    $env:CARGO_TARGET_DIR = 'C:\Users\Admin\.gravity-hub\cargo-target'
-}
 
 $toolchain = '+1.97.1'
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -45,38 +42,51 @@ if (-not $WebOnly) {
         throw 'cargo not found on PATH'
     }
     if (-not $SkipFmt) {
-        Write-Host '[1/3] cargo fmt --check' -ForegroundColor Cyan
+        Write-Host '[Rust 1/3] cargo fmt --check' -ForegroundColor Cyan
         & cargo $toolchain fmt --all -- --check
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 
-    Write-Host '[2/3] cargo clippy --workspace --all-targets -- -D warnings' -ForegroundColor Cyan
+    Write-Host '[Rust 2/3] cargo clippy --workspace --all-targets -- -D warnings' -ForegroundColor Cyan
     & cargo $toolchain clippy --workspace --all-targets -- -D warnings
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host '[3/3] cargo test --workspace (unit + crate DAG + wire contract + differential)' -ForegroundColor Cyan
+    Write-Host '[Rust 3/3] cargo test --workspace (unit + lifecycle + crate DAG + wire contract + brand/UTF-8/font gates)' -ForegroundColor Cyan
     & cargo $toolchain test --workspace
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 if (-not $RustOnly) {
     $pnpmCmd = $null
-    if (Test-Path 'C:\Users\Admin\AppData\Roaming\npm\pnpm.cmd') {
-        $pnpmCmd = 'C:\Users\Admin\AppData\Roaming\npm\pnpm.cmd'
+    $defaultPnpm = Join-Path $env:APPDATA 'npm\pnpm.cmd'
+    if (Test-Path $defaultPnpm) {
+        $pnpmCmd = $defaultPnpm
     } else {
         $foundPnpm = Get-Command pnpm.cmd -ErrorAction SilentlyContinue
         if ($foundPnpm) { $pnpmCmd = $foundPnpm.Source }
     }
     if ($pnpmCmd) {
-        Write-Host '[Web 1/2] pnpm -C web typecheck' -ForegroundColor Cyan
+        Write-Host '[Web 1/3] pnpm -C web lint (Biome)' -ForegroundColor Cyan
+        & $pnpmCmd -C web lint
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Write-Host '[Web 2/3] pnpm -C web typecheck' -ForegroundColor Cyan
         & $pnpmCmd -C web typecheck
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-        Write-Host '[Web 2/2] pnpm -C web test' -ForegroundColor Cyan
+        Write-Host '[Web 3/3] pnpm -C web test' -ForegroundColor Cyan
         & $pnpmCmd -C web test
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Write-Host '[Relay 1/2] pnpm -C apps/relay typecheck' -ForegroundColor Cyan
+        & $pnpmCmd -C apps/relay typecheck
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        Write-Host '[Relay 2/2] pnpm -C apps/relay test' -ForegroundColor Cyan
+        & $pnpmCmd -C apps/relay test
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } else {
-        Write-Warning 'pnpm.cmd not found on this machine; skipped Web checks.'
+        Write-Warning 'pnpm.cmd not found on this machine; skipped Web & Relay checks.'
     }
 }
 

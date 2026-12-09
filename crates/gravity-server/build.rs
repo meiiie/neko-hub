@@ -7,7 +7,8 @@ fn main() {
         res.set("FileDescription", "NekoHub Local AI Control Plane");
         res.set("CompanyName", "Neko Core");
         res.set("LegalCopyright", "Copyright (c) Neko Core");
-        res.compile().expect("failed to compile Windows icon resource for nekohub");
+        res.compile()
+            .expect("failed to compile Windows icon resource for nekohub");
     }
     println!("cargo:rerun-if-changed=../gravity-setup/assets/neko-peek.ico");
 }

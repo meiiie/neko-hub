@@ -14,8 +14,8 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-authors = ["GravityHub Contributors"]
-repository = "https://github.com/local/gravity-hub"
+authors = ["Neko Core"]
+repository = "https://github.com/meiiie/neko-hub"
 
 [workspace.dependencies]
 tokio = { version = "1.45", features = ["full"] }

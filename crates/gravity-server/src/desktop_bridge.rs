@@ -899,7 +899,8 @@ pub async fn run_hook_nudge(data_root: &Path) {
             .map(ToString::to_string)
     });
 
-    let token = std::env::var("GRAVITY_HUB_TOKEN")
+    let token = std::env::var("NEKOHUB_TOKEN")
+        .or_else(|_| std::env::var("GRAVITY_HUB_TOKEN"))
         .ok()
         .filter(|s| !s.trim().is_empty())
         .or_else(|| {
@@ -911,8 +912,9 @@ pub async fn run_hook_nudge(data_root: &Path) {
         return;
     };
 
-    let base_url =
-        std::env::var("GRAVITY_HUB_URL").unwrap_or_else(|_| "http://127.0.0.1:7420".to_string());
+    let base_url = std::env::var("NEKOHUB_URL")
+        .or_else(|_| std::env::var("GRAVITY_HUB_URL"))
+        .unwrap_or_else(|_| "http://127.0.0.1:7420".to_string());
     let url = format!(
         "{}/api/desktop-bridge/nudge",
         base_url.trim_end_matches('/')

@@ -37,9 +37,10 @@ function highlightInTurn(turnIndex: number, rawQuery: string): HTMLElement | nul
   });
 
   const nodes: Text[] = [];
-  let cur: Node | null;
-  while ((cur = walker.nextNode()) && nodes.length < 40) {
+  let cur = walker.nextNode();
+  while (cur && nodes.length < 40) {
     nodes.push(cur as Text);
+    cur = walker.nextNode();
   }
 
   let firstMark: HTMLElement | null = null;

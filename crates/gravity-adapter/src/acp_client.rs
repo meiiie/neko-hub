@@ -215,7 +215,7 @@ impl AntigravityAcpAdapter {
                 "protocolVersion": 1,
                 "clientCapabilities": { "elicitation": { "form": {} } },
                 "clientInfo": {
-                    "name": "gravity-hub",
+                    "name": "nekohub",
                     "version": env!("CARGO_PKG_VERSION")
                 }
             }),

@@ -36,6 +36,7 @@ export function StatusGlyph({
   if (status === 'needs_approval') {
     return (
       <span
+        role="status"
         aria-label={locale === 'vi' ? 'Chờ duyệt' : 'Approval needed'}
         className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center"
       >
@@ -47,6 +48,7 @@ export function StatusGlyph({
   if (status === 'error') {
     return (
       <span
+        role="status"
         aria-label={locale === 'vi' ? 'Lỗi' : 'Error'}
         className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-error)]"
       />
@@ -63,6 +65,7 @@ export function StatusGlyph({
   if (!showIdle) return null;
   return (
     <span
+      role="status"
       aria-label={locale === 'vi' ? 'Sẵn sàng' : 'Ready'}
       className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink-muted)] opacity-45"
     />

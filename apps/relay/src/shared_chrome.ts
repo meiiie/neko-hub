@@ -97,6 +97,7 @@ export const SHARED_CHROME_CSS = `
       background: var(--bg);
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size-adjust: from-font;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -107,7 +108,7 @@ export const SHARED_CHROME_CSS = `
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; cursor: pointer; }
     img { display: block; max-width: 100%; }
-    code, pre { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+    code, pre { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size-adjust: from-font; }
     button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible {
       outline: 2px solid var(--blue);
       outline-offset: 2px;

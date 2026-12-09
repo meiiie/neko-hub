@@ -7,9 +7,10 @@ use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPAR
 use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, CLEARTYPE_QUALITY, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW,
-    CreateSolidBrush, DEFAULT_CHARSET, DEFAULT_PITCH, DT_CENTER, DT_SINGLELINE, DT_VCENTER,
-    DeleteDC, DeleteObject, DrawTextW, EndPaint, FF_SWISS, FillRect, InvalidateRect, OUT_TT_PRECIS,
-    PAINTSTRUCT, SRCCOPY, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
+    CreateSolidBrush, DEFAULT_CHARSET, DEFAULT_PITCH, DT_CENTER, DT_NOPREFIX, DT_SINGLELINE,
+    DT_VCENTER, DT_WORDBREAK, DeleteDC, DeleteObject, DrawTextW, EndPaint, FF_SWISS, FillRect,
+    InvalidateRect, OUT_TT_PRECIS, PAINTSTRUCT, SRCCOPY, SelectObject, SetBkMode, SetTextColor,
+    TRANSPARENT,
 };
 use windows_sys::Win32::Graphics::GdiPlus::{
     FillModeAlternate, GdipAddPathArc, GdipClosePathFigure, GdipCreateBitmapFromStream,
@@ -41,7 +42,7 @@ use crate::installer::{SetupArgs, UiProgress, run_install_pipeline};
 const NEKO_PEEK_PNG: &[u8] = include_bytes!("../assets/neko-peek-192.png");
 
 const LOGICAL_WIDTH: i32 = 468;
-const LOGICAL_HEIGHT: i32 = 276;
+const LOGICAL_HEIGHT: i32 = 290;
 const TIMER_ID: usize = 1;
 const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
 const DWMWCP_ROUND: u32 = 2;
@@ -143,7 +144,7 @@ pub fn run_setup_window(args: SetupArgs) {
         let class_name = to_wide("NekoHubSilentInstallerClass");
         let window_title = to_wide("NekoHub Setup");
 
-        let hicon = LoadIconW(hinstance, 1usize as *const u16);
+        let hicon = LoadIconW(hinstance, std::ptr::without_provenance::<u16>(1));
 
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW | CS_DROPSHADOW,
@@ -576,7 +577,7 @@ unsafe fn paint_window(hwnd: HWND, ctx: &WindowCtx) {
         DeleteObject(title_font);
 
         if !snap.subtitle.is_empty() {
-            let sub_font = create_ui_font(scale(11, dpi), 400);
+            let sub_font = create_ui_font(scale(12, dpi), 400);
             let pf2 = SelectObject(mem_dc, sub_font);
             SetTextColor(
                 mem_dc,
@@ -587,10 +588,10 @@ unsafe fn paint_window(hwnd: HWND, ctx: &WindowCtx) {
                 },
             );
             let mut sub_rc = RECT {
-                left: scale(28, dpi),
-                top: scale(232, dpi),
-                right: w - scale(28, dpi),
-                bottom: scale(254, dpi),
+                left: scale(26, dpi),
+                top: scale(230, dpi),
+                right: w - scale(26, dpi),
+                bottom: h - scale(14, dpi),
             };
             let sub_w = to_wide(&snap.subtitle);
             DrawTextW(
@@ -598,7 +599,7 @@ unsafe fn paint_window(hwnd: HWND, ctx: &WindowCtx) {
                 sub_w.as_ptr(),
                 -1,
                 &raw mut sub_rc,
-                DT_CENTER | DT_SINGLELINE | DT_VCENTER,
+                DT_CENTER | DT_WORDBREAK | DT_NOPREFIX,
             );
             SelectObject(mem_dc, pf2);
             DeleteObject(sub_font);

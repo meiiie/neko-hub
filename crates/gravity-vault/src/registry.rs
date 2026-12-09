@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use gravity_protocol::{
     CustomizationHook, CustomizationMcpServer, CustomizationPlugin, CustomizationSkill,
-    CustomizationsResponse, WorkspaceFileEntry, WorkspaceGitInfo, normalize_workspace_path,
+    CustomizationsResponse, WorkspaceFileEntry, WorkspaceGitInfo, canonical_cli_project_dir,
+    normalize_workspace_path,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -57,12 +58,9 @@ struct RawGitFolder {
 
 /// Ensures a clean, isolated local sandbox workspace exists for Antigravity's
 /// `CLI Project` (`default-cli-project`) so conversations created inside it have
-/// a real, safe working directory.
+/// a real, safe working directory (`~/.nekohub/cli-project`).
 pub fn ensure_cli_project_dir() -> PathBuf {
-    let base = dirs::home_dir().map_or_else(
-        || PathBuf::from(".gravity-hub").join("cli-project"),
-        |h| h.join(".gravity-hub").join("cli-project"),
-    );
+    let base = canonical_cli_project_dir(dirs::home_dir().as_deref());
     let _ = fs::create_dir_all(&base);
     base
 }

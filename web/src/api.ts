@@ -309,7 +309,7 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
-  usePrompt: (id: string) =>
+  recordPromptUsage: (id: string) =>
     apiFetch<{ prompt: SavedPrompt }>(`/api/prompts/${encodeURIComponent(id)}/use`, {
       method: 'POST',
     }),

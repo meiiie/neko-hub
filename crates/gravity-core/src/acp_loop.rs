@@ -249,7 +249,7 @@ impl HubRuntime {
             provider,
             origin: provider.default_origin(),
             title: if req.is_butler {
-                "Quản gia GravityHub".to_string()
+                "Quản gia NekoHub".to_string()
             } else if let Some(ref role) = req.role_label {
                 format!("{role} · {}", provider.display_name())
             } else {

@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
-  GravityHub Multi-Account Parallel Slot Provisioner (Windows PC).
-  Spins up an isolated GravityHub + agy acp instance (Account Slot #2, #3, ...)
+  NekoHub Multi-Account Parallel Slot Provisioner (Windows PC).
+  Spins up an isolated NekoHub + agy acp instance (Account Slot #2, #3, ...)
   so multiple Google Antigravity accounts run in parallel on one PC while sharing
   local code workspaces and an optional Cloudflare Named Tunnel.
 
@@ -22,7 +22,8 @@ param(
   [string]$ProfileLabel = "",
   [string]$AccountEmail = "",
   [string]$Subdomain = "",
-  [string]$GravityHubBin = "$env:USERPROFILE\.gravity-hub\bin\nekohub.exe",
+  [string]$NekoHubBin = "$env:USERPROFILE\.nekohub\bin\nekohub.exe",
+  [string]$ServiceBin = "$env:USERPROFILE\.nekohub\bin\nekohub-service.exe",
   [string]$WorkspaceShare = "$env:USERPROFILE\Projects"
 )
 
@@ -39,11 +40,11 @@ Write-Host " ProfileLabel : $ProfileLabel"
 Write-Host " Public URL   : $publicUrl"
 Write-Host "============================================================" -ForegroundColor Cyan
 
-if (-not (Test-Path $GravityHubBin)) {
-  throw "nekohub.exe not found at $GravityHubBin. Build or copy release binary first."
+if (-not (Test-Path $NekoHubBin)) {
+  throw "nekohub.exe not found at $NekoHubBin. Build or install NekoHub first."
 }
 
-$slotDataDir = "$env:USERPROFILE\.gravity-hub-slot$Slot"
+$slotDataDir = "$env:USERPROFILE\.nekohub-slot$Slot"
 $slotLogDir = Join-Path $slotDataDir "logs"
 New-Item -ItemType Directory -Force -Path $slotDataDir, $slotLogDir | Out-Null
 
@@ -60,7 +61,7 @@ if (-not (Test-Path $tokenPath)) {
 }
 
 if ($Mode -eq "LocalUser") {
-  $winUser = "GravityAcc$Slot"
+  $winUser = "NekoAcc$Slot"
   Write-Host "`n[1/3] Windows Local User isolation ($winUser):" -ForegroundColor Yellow
   Write-Host "  Because agy.exe stores OAuth under the Windows User SID (gemini:antigravity),"
   Write-Host "  running Slot #$Slot under local user '$winUser' gives 100% parallel OAuth isolation."
@@ -74,25 +75,16 @@ if ($Mode -eq "LocalUser") {
   Write-Host "`n[2/3] Sign in Google Account #$Slot once as '$winUser':" -ForegroundColor Yellow
   Write-Host "    runas /user:$winUser `"$env:LOCALAPPDATA\agy\bin\agy.exe acp --login`""
 
-  $vbsPath = Join-Path $slotDataDir "run-slot$Slot.vbs"
-  $logPath = Join-Path $slotLogDir "gravity-hub.log"
-  $emailArg = if ($AccountEmail) { " --account-email `"$AccountEmail`"" } else { "" }
-  $vbsBody = @"
-Set sh = CreateObject("WScript.Shell")
-cmd = "cmd.exe /c """"$GravityHubBin"" serve --bind 0.0.0.0:$Port --data-dir ""$slotDataDir"" --public-url ""$publicUrl"" --profile-label ""$ProfileLabel""$emailArg >> ""$logPath"" 2>&1"""
-sh.Run cmd, 0, True
-"@
-  [System.IO.File]::WriteAllText($vbsPath, $vbsBody, (New-Object System.Text.UTF8Encoding($false)))
-  Write-Host "`n  Hidden launcher created: $vbsPath" -ForegroundColor Green
-  Write-Host "  Register Scheduled Task (Elevated PowerShell):" -ForegroundColor Green
-  Write-Host "    schtasks /Create /TN `"GravityHub-Slot$Slot`" /TR `"wscript.exe //B //NoLogo $vbsPath`" /SC ONLOGON /RU `"$winUser`" /RL LIMITED /F"
+  $svcArgs = "--supervise --port $Port --data-dir `"$slotDataDir`" --profile-label `"$ProfileLabel`""
+  Write-Host "`n  Register Native Zero-Console Scheduled Task (Elevated PowerShell):" -ForegroundColor Green
+  Write-Host "    schtasks /Create /TN `"NekoHub-Slot$Slot`" /TR `"`"$ServiceBin`" $svcArgs`" /SC ONLOGON /RU `"$winUser`" /RL LIMITED /F"
 } else {
-  $wslHome = "/home/`$USER/.gravity-hub-slot$Slot"
+  $wslHome = "/home/`$USER/.nekohub-slot$Slot"
   Write-Host "`n[1/3] WSL2 Linux isolation:" -ForegroundColor Yellow
   Write-Host "  1. Inside WSL2, install agy & sign in Account #$Slot (isolated Linux keyring/home):"
   Write-Host "     HOME=$wslHome agy acp --login"
-  Write-Host "  2. Launch Linux gravity-hub binary on 0.0.0.0:$Port (reachable from Windows localhost:$Port):"
-  Write-Host "     HOME=$wslHome gravity-hub serve --bind 0.0.0.0:$Port --data-dir $wslHome --public-url $publicUrl --profile-label `"$ProfileLabel`""
+  Write-Host "  2. Launch Linux nekohub binary on 0.0.0.0:$Port (reachable from Windows localhost:$Port):"
+  Write-Host "     HOME=$wslHome nekohub serve --bind 0.0.0.0:$Port --data-dir $wslHome --public-url $publicUrl --profile-label `"$ProfileLabel`""
 }
 
 Write-Host "`n[3/3] Add ingress rule to your existing Cloudflare Named Tunnel (zero extra RAM):" -ForegroundColor Yellow

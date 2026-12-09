@@ -63,15 +63,15 @@ export function parseUserMessageParts(text: string): UserMessagePart[] {
   const parts: UserMessagePart[] = [];
   const regex = /@\[([^\]]+)\]/g;
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
 
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({ kind: 'text', value: text.slice(lastIndex, match.index) });
+  for (const match of text.matchAll(regex)) {
+    const idx = match.index ?? 0;
+    if (idx > lastIndex) {
+      parts.push({ kind: 'text', value: text.slice(lastIndex, idx) });
     }
     const rawPath = match[1].trim();
     parts.push({ kind: 'file', path: rawPath, name: basename(rawPath) });
-    lastIndex = match.index + match[0].length;
+    lastIndex = idx + match[0].length;
   }
 
   if (lastIndex < text.length) {

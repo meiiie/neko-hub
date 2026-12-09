@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    1-line installer for NekoHub on Windows (`nekohub.exe`).
+    1-line installer for NekoHub on Windows (`nekohub.exe` + native zero-console `nekohub-service.exe`).
 .DESCRIPTION
-    Downloads the latest prebuilt `nekohub.exe` from GitHub Releases, adds it to
-    your User PATH, optionally pairs directly to NekoHub Cloud Relay with a
-    one-time setup key, configures background auto-start, and opens NekoHub.
+    Downloads the latest prebuilt `nekohub.exe` and zero-console native supervisor from GitHub Releases,
+    adds `%USERPROFILE%\.nekohub\bin` to User PATH, optionally pairs directly to NekoHub Cloud Relay,
+    configures Windows Task Scheduler auto-start without VBScript, and opens NekoHub.
 .EXAMPLE
     irm https://nekohub.holilihu.online/install.ps1 | iex
 #>
@@ -13,18 +13,20 @@ param(
     [string]$Label = $env:COMPUTERNAME,
     [string]$Repo = "meiiie/neko-hub",
     [string]$DownloadUrl = "",
+    [string]$ServiceDownloadUrl = "",
     [string]$RelayUrl = "https://nekohub.holilihu.online",
     [string]$SetupKey = "",
     [switch]$NoOpenBrowser
 )
 
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-$HubRoot = Join-Path $env:USERPROFILE ".gravity-hub"
+$HubRoot = Join-Path $env:USERPROFILE ".nekohub"
 $BinDir = Join-Path $HubRoot "bin"
 $LogDir = Join-Path $HubRoot "logs"
 $ExePath = Join-Path $BinDir "nekohub.exe"
-$VbsPath = Join-Path $HubRoot "run-server.vbs"
+$ServiceExePath = Join-Path $BinDir "nekohub-service.exe"
 $TokenPath = Join-Path $HubRoot "auth.token"
 
 New-Item -ItemType Directory -Force -Path $BinDir, $LogDir | Out-Null
@@ -36,26 +38,52 @@ Write-Host "Computer name  : $Label"
 Write-Host "Local endpoint : http://127.0.0.1:$Port"
 Write-Host ""
 
-# 1. Stop any previous NekoHub / legacy GravityHub instance cleanly
+# 1. Stop any previous NekoHub / legacy GravityHub instance cleanly (never touch sidecar-bridge)
 foreach ($t in @("NekoHub-Server", "GravityHub-Server")) {
     Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue
 }
-Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*run-server.vbs*" } |
+Get-CimInstance Win32_Process -Filter "Name='nekohub-service.exe'" -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Get-Process -Name "nekohub", "gravity-hub" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 800
+Get-CimInstance Win32_Process -Filter "Name='nekohub.exe' OR Name='gravity-hub.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -notlike "*sidecar-bridge*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Milliseconds 600
 
-# 2. Download prebuilt nekohub.exe from GitHub Releases
+# 2. Download prebuilt nekohub.exe & native zero-console supervisor from GitHub Releases
 if ([string]::IsNullOrWhiteSpace($DownloadUrl)) {
     $DownloadUrl = "https://github.com/$Repo/releases/latest/download/nekohub-windows-x86_64.exe"
 }
-Write-Host "[1/4] Downloading latest nekohub.exe..." -ForegroundColor Yellow
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -Uri $DownloadUrl -OutFile $ExePath -UseBasicParsing
-if (-not (Test-Path $ExePath) -or (Get-Item $ExePath).Length -lt 1000000) {
-    throw "Download failed or binary appears truncated at $ExePath"
+if ([string]::IsNullOrWhiteSpace($ServiceDownloadUrl)) {
+    $ServiceDownloadUrl = "https://github.com/$Repo/releases/latest/download/NekoHubSetup.exe"
 }
+Write-Host "[1/4] Downloading latest nekohub.exe & native service supervisor..." -ForegroundColor Yellow
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$TmpExe = "$ExePath.tmp"
+Remove-Item -Force -ErrorAction SilentlyContinue $TmpExe
+Invoke-WebRequest -Uri $DownloadUrl -OutFile $TmpExe -UseBasicParsing
+if (-not (Test-Path $TmpExe) -or (Get-Item $TmpExe).Length -lt 1000000) {
+    throw "Download failed or binary appears truncated at $TmpExe"
+}
+if (Test-Path $ExePath) {
+    $old = Join-Path $BinDir "nekohub.old.exe"
+    Remove-Item -Force -ErrorAction SilentlyContinue $old
+    Move-Item -Force $ExePath $old -ErrorAction SilentlyContinue
+}
+Move-Item -Force $TmpExe $ExePath
+
+$TmpSvc = "$ServiceExePath.tmp"
+Remove-Item -Force -ErrorAction SilentlyContinue $TmpSvc
+Invoke-WebRequest -Uri $ServiceDownloadUrl -OutFile $TmpSvc -UseBasicParsing
+if (-not (Test-Path $TmpSvc) -or (Get-Item $TmpSvc).Length -lt 100000) {
+    throw "Download failed for native service supervisor at $TmpSvc"
+}
+if (Test-Path $ServiceExePath) {
+    $oldSvc = Join-Path $BinDir "nekohub-service.old.exe"
+    Remove-Item -Force -ErrorAction SilentlyContinue $oldSvc
+    Move-Item -Force $ServiceExePath $oldSvc -ErrorAction SilentlyContinue
+}
+Move-Item -Force $TmpSvc $ServiceExePath
 Write-Host "      Saved ($([math]::Round((Get-Item $ExePath).Length / 1MB, 1)) MB)" -ForegroundColor Green
 
 # Add $BinDir to User PATH so `nekohub` works in any terminal
@@ -69,27 +97,22 @@ if ($userPath -notlike "*$BinDir*") {
 # 3. Optional zero-code Cloud Relay auto-pairing when invoked with a one-time SetupKey
 if (-not [string]::IsNullOrWhiteSpace($SetupKey)) {
     Write-Host "[2/4] Connecting this computer to NekoHub Cloud ($RelayUrl)..." -ForegroundColor Yellow
-    & $ExePath connect --key $SetupKey --relay $RelayUrl --name $Label
+    & $ExePath connect --key $SetupKey --relay $RelayUrl --name $Label --data-dir $HubRoot
     if ($LASTEXITCODE -ne 0) {
         throw "Cloud Relay setup key pairing failed. Request a fresh command from $RelayUrl."
     }
 } else {
-    Write-Host "[2/4] Configuring background service & logon auto-start..." -ForegroundColor Yellow
+    Write-Host "[2/4] Configuring native background service & logon auto-start..." -ForegroundColor Yellow
 }
 
-# 4. Write silent background launcher (.vbs) and register Scheduled Task
+# 4. Register native zero-console Scheduled Task (zero VBScript)
 $safeLabel = $Label.Replace('"', '')
 $logFile = Join-Path $LogDir "nekohub.log"
-$cmdLine = "cmd.exe /c `"`"`"$ExePath`" serve --bind 0.0.0.0:$Port --profile-label `"$safeLabel`" >> `"$logFile`" 2>&1`"`""
-$vbsContent = @"
-Set sh = CreateObject("WScript.Shell")
-sh.Run "$($cmdLine.Replace('"', '""'))", 0, True
-"@
-Set-Content -Path $VbsPath -Value $vbsContent -Encoding ASCII
+$svcArgs = "--supervise --port $Port --data-dir `"$HubRoot`" --profile-label `"$safeLabel`""
 
-$action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$VbsPath`""
+$action = New-ScheduledTaskAction -Execute $ServiceExePath -Argument $svcArgs
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName "NekoHub-Server" -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
 Unregister-ScheduledTask -TaskName "GravityHub-Server" -Confirm:$false -ErrorAction SilentlyContinue
 
@@ -104,7 +127,7 @@ try {
 Start-ScheduledTask -TaskName "NekoHub-Server"
 
 $ready = $false
-for ($i = 0; $i -lt 30; $i++) {
+for ($i = 0; $i -lt 35; $i++) {
     Start-Sleep -Milliseconds 400
     try {
         $r = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/healthz" -UseBasicParsing -TimeoutSec 2
@@ -117,7 +140,7 @@ if (-not $ready) {
 
 Write-Host "[4/4] NekoHub is LIVE!" -ForegroundColor Green
 $token = (Get-Content $TokenPath -Raw).Trim()
-$localUrl = "http://127.0.0.1:${Port}/#token=$token"
+$localUrl = "http://127.0.0.1:${Port}/?welcome=1#token=$token"
 
 Write-Host ""
 Write-Host "=================================================================" -ForegroundColor Cyan

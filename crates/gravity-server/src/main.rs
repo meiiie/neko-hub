@@ -9,10 +9,12 @@ use gravity_adapter::{
     discover_harness_binary,
 };
 use gravity_core::{ExtraRuntimeConfig, HubRuntime};
-use gravity_protocol::{ProviderKind, ProviderStatusInfo};
+use gravity_protocol::{
+    MigrationOutcome, ProviderKind, ProviderStatusInfo, migrate_legacy_hub_dir, resolve_hub_root,
+};
 use gravity_server::{
     AppState, AuthConfig, IosInstallerState, NetworkInfo, build_router, cdp_injector,
-    desktop_bridge, notifications, relay_client,
+    desktop_bridge, lifecycle, notifications, relay_client,
 };
 use gravity_vault::VaultRoots;
 use tokio::sync::mpsc;
@@ -32,34 +34,59 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Start the `GravityHub` HTTP + WebSocket daemon
+    /// Start the `NekoHub` HTTP + WebSocket daemon
     Serve {
         /// Address to bind (default 127.0.0.1:7420)
-        #[arg(long, env = "GRAVITY_HUB_BIND", default_value = "127.0.0.1:7420")]
+        #[arg(long, env = "NEKOHUB_BIND", default_value = "127.0.0.1:7420")]
         bind: SocketAddr,
-        /// Optional explicit auth token (otherwise loaded/generated in .gravity-hub/auth.token)
-        #[arg(long, env = "GRAVITY_HUB_TOKEN")]
+        /// Optional explicit auth token (otherwise loaded/generated in ~/.nekohub/auth.token)
+        #[arg(long, env = "NEKOHUB_TOKEN")]
         token: Option<String>,
         /// Optional explicit path to agy executable
-        #[arg(long, env = "GRAVITY_HUB_AGY_BIN")]
+        #[arg(long, env = "NEKOHUB_AGY_BIN")]
         agy_bin: Option<PathBuf>,
-        /// Data directory for `GravityHub` `SQLite` state & auth token
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        /// Data directory for `NekoHub` `SQLite` state & auth token (default ~/.nekohub)
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
+        /// Optional UTF-8 rotating log file path (auto-rotates at 5 MiB)
+        #[arg(long, env = "NEKOHUB_LOG_FILE")]
+        log_file: Option<PathBuf>,
         /// Optional external HTTPS origin (e.g. Cloudflare Tunnel or Tailscale URL) for QR pairing
-        #[arg(long, env = "GRAVITY_HUB_PUBLIC_URL")]
+        #[arg(long, env = "NEKOHUB_PUBLIC_URL")]
         public_url: Option<String>,
         /// Optional friendly node/account label shown in Fleet Switcher (e.g. "PC Nha · Pro")
-        #[arg(long, env = "GRAVITY_HUB_PROFILE_LABEL")]
+        #[arg(long, env = "NEKOHUB_PROFILE_LABEL")]
         profile_label: Option<String>,
         /// Optional account email shown alongside this node in Fleet Switcher
-        #[arg(long, env = "GRAVITY_HUB_ACCOUNT_EMAIL")]
+        #[arg(long, env = "NEKOHUB_ACCOUNT_EMAIL")]
         account_email: Option<String>,
     },
     /// Print the current pairing token path & discovered binaries
     Status {
-        #[arg(long, env = "GRAVITY_HUB_AGY_BIN")]
+        #[arg(long, env = "NEKOHUB_AGY_BIN")]
         agy_bin: Option<PathBuf>,
+    },
+    /// Run a full read-only diagnostics check (lock, port health, harnesses, relay, logs)
+    Doctor {
+        #[arg(long, default_value_t = 7420)]
+        port: u16,
+        #[arg(long, env = "NEKOHUB_AGY_BIN")]
+        agy_bin: Option<PathBuf>,
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
+        data_dir: Option<PathBuf>,
+    },
+    /// Stop the running background `NekoHub` server gracefully
+    Stop {
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
+        data_dir: Option<PathBuf>,
+    },
+    /// Unregister background tasks and shortcuts (preserves data unless `--purge` is passed)
+    Uninstall {
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
+        data_dir: Option<PathBuf>,
+        /// Also delete `~/.nekohub` state, tokens, and logs
+        #[arg(long)]
+        purge: bool,
     },
     /// Connect this computer to `NekoHub` Cloud Relay (6-character pairing code)
     Login {
@@ -71,10 +98,10 @@ enum Commands {
         )]
         relay: String,
         /// Optional display name for this computer in the Cloud Portal
-        #[arg(long, env = "GRAVITY_HUB_PROFILE_LABEL")]
+        #[arg(long, env = "NEKOHUB_PROFILE_LABEL")]
         name: Option<String>,
         /// Data directory for `NekoHub` relay credentials
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
     },
     /// Auto-pair this computer using a one-time setup key from `NekoHub` Cloud Portal
@@ -90,15 +117,15 @@ enum Commands {
         )]
         relay: String,
         /// Optional display name for this computer in the Cloud Portal
-        #[arg(long, env = "GRAVITY_HUB_PROFILE_LABEL")]
+        #[arg(long, env = "NEKOHUB_PROFILE_LABEL")]
         name: Option<String>,
         /// Data directory for `NekoHub` relay credentials
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
     },
     /// Disconnect this computer from `NekoHub` Cloud Relay (returns to local-only mode)
     Logout {
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
     },
     /// Cross-Harness Orchestration Bus CLI (called by Butler or any worker harness)
@@ -108,12 +135,12 @@ enum Commands {
     },
     /// Official Antigravity Sidecar local loopback bridge (launched by Antigravity Desktop App)
     SidecarBridge {
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
     },
     /// Low-latency hook trigger invoked by Antigravity Desktop Hooks (`PostToolUse` / `Stop`)
     HookNudge {
-        #[arg(long, env = "GRAVITY_HUB_DATA_DIR")]
+        #[arg(long, env = "NEKOHUB_DATA_DIR")]
         data_dir: Option<PathBuf>,
     },
     /// Install official Antigravity Desktop Sidecar bridge & low-latency sync hooks
@@ -172,15 +199,33 @@ enum BusAction {
     },
 }
 
+fn resolve_data_root(explicit: Option<PathBuf>) -> PathBuf {
+    let home = dirs::home_dir();
+    if explicit.is_none()
+        && let Some(ref h) = home
+    {
+        let _ = migrate_legacy_hub_dir(h);
+    }
+    resolve_hub_root(explicit, home.as_deref())
+}
+
+fn env_first(keys: &[&str]) -> Option<String> {
+    for k in keys {
+        if let Ok(v) = std::env::var(k) {
+            let trimmed = v.trim();
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    None
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     if let Some(Commands::HookNudge { data_dir }) = cli.command {
-        let data_root = data_dir.unwrap_or_else(|| {
-            dirs::home_dir()
-                .unwrap_or_else(|| PathBuf::from("."))
-                .join(".gravity-hub")
-        });
+        let data_root = resolve_data_root(data_dir);
         desktop_bridge::run_hook_nudge(&data_root).await;
         return Ok(());
     }
@@ -188,23 +233,47 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let _ = isideload::init();
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,gravity_server=info,gravity_core=info")),
-        )
-        .init();
+    let log_file_opt = match &cli.command {
+        Some(Commands::Serve { log_file, .. }) => log_file.clone(),
+        None => env_first(&["NEKOHUB_LOG_FILE"]).map(PathBuf::from),
+        _ => None,
+    };
+
+    let env_filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("info,gravity_server=info,gravity_core=info"));
+    if let Some(log_path) = log_file_opt {
+        match lifecycle::RotatingLogMakeWriter::open(log_path.clone(), lifecycle::MAX_LOG_BYTES) {
+            Ok(writer) => {
+                tracing_subscriber::fmt()
+                    .with_env_filter(env_filter)
+                    .with_ansi(false)
+                    .with_writer(writer)
+                    .init();
+            }
+            Err(err) => {
+                eprintln!(
+                    "Warning: could not open log file {}: {err}; falling back to stderr",
+                    log_path.display()
+                );
+                tracing_subscriber::fmt().with_env_filter(env_filter).init();
+            }
+        }
+    } else {
+        tracing_subscriber::fmt().with_env_filter(env_filter).init();
+    }
 
     let command = cli.command.unwrap_or(Commands::Serve {
-        bind: "127.0.0.1:7420".parse()?,
-        token: std::env::var("GRAVITY_HUB_TOKEN").ok(),
-        agy_bin: std::env::var("GRAVITY_HUB_AGY_BIN").ok().map(PathBuf::from),
-        data_dir: std::env::var("GRAVITY_HUB_DATA_DIR")
-            .ok()
+        bind: env_first(&["NEKOHUB_BIND", "GRAVITY_HUB_BIND"])
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(|| "127.0.0.1:7420".parse().expect("valid loopback bind")),
+        token: env_first(&["NEKOHUB_TOKEN", "GRAVITY_HUB_TOKEN"]),
+        agy_bin: env_first(&["NEKOHUB_AGY_BIN", "GRAVITY_HUB_AGY_BIN"]).map(PathBuf::from),
+        data_dir: env_first(&["NEKOHUB_DATA_DIR", "NEKOHUB_HOME", "GRAVITY_HUB_DATA_DIR"])
             .map(PathBuf::from),
-        public_url: std::env::var("GRAVITY_HUB_PUBLIC_URL").ok(),
-        profile_label: std::env::var("GRAVITY_HUB_PROFILE_LABEL").ok(),
-        account_email: std::env::var("GRAVITY_HUB_ACCOUNT_EMAIL").ok(),
+        log_file: None,
+        public_url: env_first(&["NEKOHUB_PUBLIC_URL", "GRAVITY_HUB_PUBLIC_URL"]),
+        profile_label: env_first(&["NEKOHUB_PROFILE_LABEL", "GRAVITY_HUB_PROFILE_LABEL"]),
+        account_email: env_first(&["NEKOHUB_ACCOUNT_EMAIL", "GRAVITY_HUB_ACCOUNT_EMAIL"]),
     });
 
     match command {
@@ -215,10 +284,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let opencode = discover_harness_binary(ProviderKind::OpenCode, None);
             let neko = discover_harness_binary(ProviderKind::NekoCore, None);
             let vault = VaultRoots::discover_default();
+            let data_root = resolve_data_root(None);
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
+                    "brand": "NekoHub",
                     "version": env!("CARGO_PKG_VERSION"),
+                    "dataDir": data_root,
                     "agyBinary": agy,
                     "claudeBinary": claude,
                     "codexBinary": codex,
@@ -229,16 +301,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }))?
             );
         }
+        Commands::Doctor {
+            port,
+            agy_bin,
+            data_dir,
+        } => {
+            let data_root = resolve_data_root(data_dir);
+            let report = lifecycle::run_doctor(&data_root, port, agy_bin.as_deref()).await;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Commands::Stop { data_dir } => {
+            let data_root = resolve_data_root(data_dir);
+            let msg = lifecycle::run_stop(&data_root)?;
+            println!("{msg}");
+        }
+        Commands::Uninstall { data_dir, purge } => {
+            let data_root = resolve_data_root(data_dir);
+            let msg = lifecycle::run_uninstall(&data_root, purge)?;
+            println!("{msg}");
+        }
         Commands::Login {
             relay,
             name,
             data_dir,
         } => {
-            let data_root = data_dir.unwrap_or_else(|| {
-                dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
-            });
+            let data_root = resolve_data_root(data_dir);
             relay_client::run_device_login(&relay, name, &data_root).await?;
         }
         Commands::Connect {
@@ -247,19 +334,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             name,
             data_dir,
         } => {
-            let data_root = data_dir.unwrap_or_else(|| {
-                dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
-            });
+            let data_root = resolve_data_root(data_dir);
             relay_client::run_setup_key_connect(&relay, &key, name, &data_root).await?;
         }
         Commands::Logout { data_dir } => {
-            let data_root = data_dir.unwrap_or_else(|| {
-                dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
-            });
+            let data_root = resolve_data_root(data_dir);
             if relay_client::RelayConfig::remove(&data_root)? {
                 println!("Disconnected from NekoHub Cloud Relay (removed relay.json).");
             } else {
@@ -270,11 +349,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             run_bus_cli(action).await?;
         }
         Commands::SidecarBridge { data_dir } => {
-            let data_root = data_dir.unwrap_or_else(|| {
-                dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
-            });
+            let data_root = resolve_data_root(data_dir);
             desktop_bridge::run_sidecar_bridge(&data_root).await?;
         }
         Commands::HookNudge { .. } => {}
@@ -300,15 +375,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             token,
             agy_bin,
             data_dir,
+            log_file: _,
             public_url,
             profile_label,
             account_email,
         } => {
-            let data_root = data_dir.unwrap_or_else(|| {
-                dirs::home_dir()
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join(".gravity-hub")
-            });
+            let migration = if data_dir.is_none()
+                && let Some(home) = dirs::home_dir()
+            {
+                migrate_legacy_hub_dir(&home).ok()
+            } else {
+                None
+            };
+            let data_root = resolve_hub_root(data_dir, dirs::home_dir().as_deref());
+            if let Some(MigrationOutcome::Migrated { copied_entries }) = migration {
+                info!(
+                    copied_entries,
+                    data_root = %data_root.display(),
+                    "migrated legacy ~/.gravity-hub state into ~/.nekohub"
+                );
+            }
+
+            let _instance_lock = lifecycle::InstanceLock::acquire(&data_root)?;
+            let token = token.or_else(|| env_first(&["GRAVITY_HUB_TOKEN"]));
+            let agy_bin =
+                agy_bin.or_else(|| env_first(&["GRAVITY_HUB_AGY_BIN"]).map(PathBuf::from));
+            let public_url = public_url.or_else(|| env_first(&["GRAVITY_HUB_PUBLIC_URL"]));
+            let profile_label = profile_label.or_else(|| env_first(&["GRAVITY_HUB_PROFILE_LABEL"]));
+            let account_email = account_email.or_else(|| env_first(&["GRAVITY_HUB_ACCOUNT_EMAIL"]));
+
             let state_db_path = data_root.join("state.db");
             let token_path = data_root.join("auth.token");
             let auth = AuthConfig::load_or_generate(&token_path, token)?;
@@ -323,13 +418,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 format!("http://{bind}")
             };
             let mut bus_env: HashMap<String, String> = HashMap::new();
+            bus_env.insert("NEKOHUB_URL".to_string(), local_bus_url.clone());
+            bus_env.insert("NEKOHUB_BUS_TOKEN".to_string(), auth.token().to_string());
             bus_env.insert("GRAVITY_HUB_URL".to_string(), local_bus_url);
             bus_env.insert("GRAVITY_BUS_TOKEN".to_string(), auth.token().to_string());
             if let Ok(exe) = std::env::current_exe() {
-                bus_env.insert(
-                    "GRAVITY_BUS_BIN".to_string(),
-                    exe.to_string_lossy().to_string(),
-                );
+                let exe_str = exe.to_string_lossy().to_string();
+                bus_env.insert("NEKOHUB_BIN".to_string(), exe_str.clone());
+                bus_env.insert("GRAVITY_BUS_BIN".to_string(), exe_str);
             }
 
             let (adapter, cli_adapter) = if let Some(bin) = discover_agy_binary(agy_bin.as_deref())
@@ -502,10 +598,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 format!("ws://{actual_addr}")
             };
 
-            notifications::spawn_dispatcher(
-                Arc::clone(&runtime),
-                network.public_origin.clone(),
-            );
+            notifications::spawn_dispatcher(Arc::clone(&runtime), network.public_origin.clone());
 
             let active_relay = relay_client::RelayConfig::load(&data_root);
             let relay_app = app.clone();
@@ -534,8 +627,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             });
 
+            info!(
+                version = env!("CARGO_PKG_VERSION"),
+                local_endpoint = %local_origin,
+                data_dir = %data_root.display(),
+                "NekoHub ready"
+            );
             println!("============================================================");
             println!("NekoHub v{} ready", env!("CARGO_PKG_VERSION"));
+            println!("Data Directory   : {}", data_root.display());
             println!("Local Endpoint   : {local_origin}");
             println!("Local Pair URL   : {local_origin}/#token={}", auth.token());
             if !network.is_loopback_only
@@ -567,21 +667,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn run_bus_cli(action: BusAction) -> Result<(), Box<dyn std::error::Error>> {
-    let base_url = std::env::var("GRAVITY_HUB_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:7420".to_string())
+    let base_url = env_first(&["NEKOHUB_URL", "GRAVITY_HUB_URL"])
+        .unwrap_or_else(|| "http://127.0.0.1:7420".to_string())
         .trim_end_matches('/')
         .to_string();
-    let token = std::env::var("GRAVITY_BUS_TOKEN")
-        .or_else(|_| std::env::var("GRAVITY_HUB_TOKEN"))
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            let p = dirs::home_dir()?.join(".gravity-hub").join("auth.token");
-            std::fs::read_to_string(p)
-                .ok()
-                .map(|s| s.trim().to_string())
-        })
-        .ok_or("Missing GRAVITY_BUS_TOKEN and ~/.gravity-hub/auth.token")?;
+    let token = env_first(&[
+        "NEKOHUB_BUS_TOKEN",
+        "NEKOHUB_TOKEN",
+        "GRAVITY_BUS_TOKEN",
+        "GRAVITY_HUB_TOKEN",
+    ])
+    .or_else(|| {
+        let root = resolve_data_root(None);
+        std::fs::read_to_string(root.join("auth.token"))
+            .ok()
+            .map(|s| s.trim().to_string())
+    })
+    .ok_or("Missing NEKOHUB_BUS_TOKEN and ~/.nekohub/auth.token")?;
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
@@ -701,6 +803,6 @@ impl axum::serve::Listener for NoDelayListener {
 }
 
 async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
-    info!("received shutdown signal, draining GravityHub");
+    lifecycle::shutdown_signal().await;
+    info!("received shutdown signal, draining NekoHub");
 }
