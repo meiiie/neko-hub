@@ -1,4 +1,9 @@
-import { NEKO_RELEASE_VERSION, SHARED_CHROME_CSS, SHARED_FONT_LINKS } from './shared_chrome';
+import {
+  NEKO_RELEASE_VERSION,
+  SHARED_CHROME_CSS,
+  SHARED_FONT_LINKS,
+  renderMotionChrome,
+} from './shared_chrome';
 
 /**
  * Editorial 3-Column Documentation & Technical Playbooks Hub (`/docs`)
@@ -35,9 +40,75 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       top: 0;
       z-index: 45;
       height: var(--docs-header-h);
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid #efefef;
+      view-transition-name: neko-topbar;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease), box-shadow 240ms var(--ease);
+    }
+    .docs-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: #141418;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .docs-progress {
+          animation: docsReadProgress linear both;
+          animation-timeline: scroll(root block);
+        }
+        @keyframes docsReadProgress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+      }
+    }
+    .docs-mob-pills {
+      display: none;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 10px 16px;
+      background: #fafafb;
+      border-bottom: 1px solid #efefef;
+      -webkit-overflow-scrolling: touch;
+    }
+    .docs-mob-pills::-webkit-scrollbar { display: none; }
+    .docs-mob-pill {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid #e4e6ec;
+      background: #ffffff;
+      color: #4b4d5a;
+      font-size: 12.5px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .docs-mob-pill.active {
+      background: #141418;
+      border-color: #141418;
+      color: #ffffff;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .doc-section.target-pulse {
+        animation: targetPulse 950ms var(--ease-power);
+      }
+      @keyframes targetPulse {
+        0% { background-color: rgba(37, 99, 235, 0.08); border-radius: 10px; }
+        100% { background-color: transparent; }
+      }
     }
     .docs-header-inner {
       height: 100%;
@@ -117,7 +188,9 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       font-size: 13.5px;
       font-weight: 500;
       color: #4b4d58;
+      white-space: nowrap;
     }
+    .docs-header-right a { white-space: nowrap; }
     .docs-header-right a:not(.btn):hover { color: #111114; }
     .docs-mob-nav-btn { display: none; }
 
@@ -518,16 +591,49 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
 
     /* Native <dialog> Ctrl+K Command Search */
     dialog.search-modal {
-      width: min(560px, calc(100vw - 32px));
+      width: min(560px, calc(100vw - 28px));
       padding: 0;
       border: 1px solid #e2e4ec;
       border-radius: 14px;
       background: #ffffff;
       box-shadow: 0 28px 70px -16px rgba(17, 24, 39, 0.28);
       overflow: hidden;
-      margin-top: 10vh;
+      margin-top: min(11vh, 96px);
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 200ms;
+      transition-timing-function: var(--ease-power);
+      transition-behavior: allow-discrete;
     }
-    dialog.search-modal::backdrop { background: rgba(15, 16, 20, 0.42); backdrop-filter: blur(2px); }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.search-modal { transform: translateY(-10px) scale(0.975); }
+    }
+    dialog.search-modal[open] {
+      opacity: 1;
+      @starting-style { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.search-modal[open] {
+        transform: translateY(0) scale(1);
+        @starting-style { transform: translateY(-10px) scale(0.975); }
+      }
+    }
+    dialog.search-modal::backdrop {
+      background: rgba(15, 16, 20, 0);
+      backdrop-filter: blur(0px);
+      transition-property: background-color, backdrop-filter, display, overlay;
+      transition-duration: 200ms;
+      transition-timing-function: var(--ease-power);
+      transition-behavior: allow-discrete;
+    }
+    dialog.search-modal[open]::backdrop {
+      background: rgba(15, 16, 20, 0.42);
+      backdrop-filter: blur(2px);
+      @starting-style { background: rgba(15, 16, 20, 0); backdrop-filter: blur(0px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog.search-modal, dialog.search-modal::backdrop { transition-duration: 80ms; }
+    }
     .sm-head {
       display: flex;
       align-items: center;
@@ -566,7 +672,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       background: transparent;
       width: 100%;
     }
-    .sm-item:hover, .sm-item:focus-visible { background: #f4f5f8; }
+    .sm-item:hover, .sm-item:focus-visible, .sm-item.is-active { background: #f2f4f8; }
     .sm-item strong { display: block; font-size: 13.5px; color: #111114; }
     .sm-item span { font-size: 12px; color: #70727e; }
     .sm-empty { padding: 24px 12px; text-align: center; font-size: 13px; color: #7c7e8c; }
@@ -585,6 +691,8 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
     }
 
     @media (max-width: 1120px) {
+      :root { --sidebar-w: 224px; }
+      .docs-header-inner { grid-template-columns: auto minmax(180px, 320px) auto; justify-content: space-between; }
       .docs-shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
       .docs-toc { display: none; }
     }
@@ -595,10 +703,15 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       }
       .docs-badge, .kbd-chip, .docs-header-right > a, .docs-header-right > .nav-dot { display: none; }
       .docs-header-right .mobile-menu-btn { display: inline-flex; }
+      .docs-mob-pills { display: flex; }
       .docs-shell { grid-template-columns: minmax(0, 1fr); }
       .docs-sidebar { display: none; }
       .qs-grid { grid-template-columns: 1fr; }
       .playbook-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+    @media (max-width: 400px) {
+      .docs-content { padding: 22px 15px 56px; }
+      .code-card { padding: 10px 10px 10px 12px; font-size: 12px; }
     }
   </style>
 </head>
@@ -643,7 +756,18 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
         <li style="margin-top:6px;"><a class="btn btn-primary" href="/app" style="width:100%;height:38px;">Mở cổng Cloud</a></li>
       </ul>
     </nav>
+    <div class="docs-progress" id="docsProgress" aria-hidden="true"></div>
   </header>
+
+  <nav class="docs-mob-pills" aria-label="Chuyển nhanh mục tài liệu">
+    <a class="docs-mob-pill active" href="#overview">Tổng quan</a>
+    <a class="docs-mob-pill" href="#install">Cài đặt</a>
+    <a class="docs-mob-pill" href="#iphone">iPhone</a>
+    <a class="docs-mob-pill" href="#harnesses">Harnesses</a>
+    <a class="docs-mob-pill" href="#security">Zero-Trust</a>
+    <a class="docs-mob-pill" href="#troubleshooting">Sự cố</a>
+    <a class="docs-mob-pill" href="#blog">Playbooks</a>
+  </nav>
 
   <div class="docs-shell">
     <!-- Left Sticky Navigation Tree -->
@@ -930,6 +1054,7 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
           navigator.clipboard.writeText(clean).then(function () {
             var prev = btn.textContent;
             btn.textContent = 'Đã chép ✓';
+            if (window.__nekoToast) window.__nekoToast('Đã sao chép lệnh ✓');
             setTimeout(function () { btn.textContent = prev; }, 1400);
           }).catch(function () {});
         });
@@ -949,16 +1074,18 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
         });
       });
 
-      // Scroll-spy for TOC + Left Sidebar
+      // Scroll-spy for TOC + Left Sidebar + Mobile Quick-Jump Pills
       var sections = Array.from(document.querySelectorAll('.doc-section[id]'));
       var tocLinks = Array.from(document.querySelectorAll('#tocList a'));
       var sideLinks = Array.from(document.querySelectorAll('.side-link'));
+      var mobPills = Array.from(document.querySelectorAll('.docs-mob-pill'));
       if ('IntersectionObserver' in window) {
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (entry) {
             if (!entry.isIntersecting) return;
             var id = '#' + entry.target.id;
             tocLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === id); });
+            mobPills.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === id); });
             sideLinks.forEach(function (a) {
               if (a.getAttribute('href') === id) a.setAttribute('aria-current', 'page');
               else a.removeAttribute('aria-current');
@@ -966,6 +1093,33 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
           });
         }, { rootMargin: '-18% 0px -68% 0px' });
         sections.forEach(function (s) { io.observe(s); });
+      }
+
+      // Reading progress fallback when CSS animation-timeline: scroll() is unsupported
+      var progEl = document.getElementById('docsProgress');
+      var hasScrollTimeline = window.CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()');
+      if (progEl && !hasScrollTimeline) {
+        var pTick = false;
+        window.addEventListener('scroll', function () {
+          if (pTick) return;
+          pTick = true;
+          requestAnimationFrame(function () {
+            pTick = false;
+            var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            progEl.style.transform = 'scaleX(' + Math.min(1, Math.max(0, (window.scrollY || 0) / max)).toFixed(4) + ')';
+          });
+        }, { passive: true });
+      }
+
+      function jumpAndPulse(href) {
+        if (!href) return;
+        location.hash = href;
+        var el = document.querySelector(href);
+        if (el) {
+          el.classList.remove('target-pulse');
+          void el.offsetWidth;
+          el.classList.add('target-pulse');
+        }
       }
 
       // Instant Ctrl+K / S search modal
@@ -984,26 +1138,37 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
       var inp = document.getElementById('searchInput');
       var resEl = document.getElementById('searchResults');
 
+      var activeHitIdx = 0;
+
+      function syncActiveHit() {
+        var items = resEl.querySelectorAll('.sm-item');
+        items.forEach(function (it, idx) {
+          it.classList.toggle('is-active', idx === activeHitIdx);
+        });
+      }
+
       function renderResults(q) {
         var norm = (q || '').trim().toLowerCase();
         var hits = INDEX.filter(function (item) {
           return !norm || (item.title + ' ' + item.desc).toLowerCase().indexOf(norm) !== -1;
         });
+        activeHitIdx = 0;
         if (!hits.length) {
           resEl.innerHTML = '<div class="sm-empty">Không tìm thấy mục phù hợp.</div>';
           return;
         }
-        resEl.innerHTML = hits.map(function (h) {
-          return '<button type="button" class="sm-item" data-href="' + h.href + '">' +
+        resEl.innerHTML = hits.map(function (h, i) {
+          return '<button type="button" class="sm-item' + (i === 0 ? ' is-active' : '') + '" data-href="' + h.href + '">' +
             '<div><strong>' + h.title + '</strong><span>' + h.desc + '</span></div>' +
             '<span style="color:#9ca3af;">↵</span>' +
           '</button>';
         }).join('');
-        resEl.querySelectorAll('.sm-item').forEach(function (b) {
+        resEl.querySelectorAll('.sm-item').forEach(function (b, idx) {
+          b.addEventListener('mouseenter', function () { activeHitIdx = idx; syncActiveHit(); });
           b.addEventListener('click', function () {
             var target = b.getAttribute('data-href');
             dlg.close();
-            if (target) location.hash = target;
+            jumpAndPulse(target);
           });
         });
       }
@@ -1017,15 +1182,37 @@ export function renderDocsHtml(origin: string, scriptNonce = ''): string {
 
       document.getElementById('openSearchBtn').addEventListener('click', openSearch);
       inp.addEventListener('input', function () { renderResults(inp.value); });
+      inp.addEventListener('keydown', function (e) {
+        var items = resEl.querySelectorAll('.sm-item');
+        if (!items.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeHitIdx = (activeHitIdx + 1) % items.length;
+          syncActiveHit();
+          items[activeHitIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeHitIdx = (activeHitIdx - 1 + items.length) % items.length;
+          syncActiveHit();
+          items[activeHitIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          items[activeHitIdx].click();
+        }
+      });
       dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
       document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openSearch();
+        } else if (e.key === '/' && !dlg.open && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement && document.activeElement.tagName) || '')) {
           e.preventDefault();
           openSearch();
         }
       });
     })();
   </script>
+  ${renderMotionChrome(safeNonce, true)}
 </body>
 </html>`;
 }

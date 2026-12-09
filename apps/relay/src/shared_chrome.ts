@@ -3,7 +3,7 @@
  * used across every public NekoHub surface (`/`, `/download`, `/docs`, `/app`).
  */
 
-export const NEKO_RELEASE_VERSION = 'v2.17.0';
+export const NEKO_RELEASE_VERSION = 'v2.18.0';
 
 export const SHARED_FONT_LINKS = `
   <link rel="icon" type="image/png" href="/neko-peek.png" />
@@ -15,9 +15,11 @@ export const SHARED_FONT_LINKS = `
 export const SHARED_CHROME_CSS = `
     :root {
       color-scheme: light;
-      --rail: min(1080px, 75vw);
+      --rail: min(1080px, calc(100vw - clamp(28px, 6vw, 128px)));
       --header-h: 72px;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-power: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
       --bg: #ffffff;
       --bg-subtle: #fafafb;
@@ -44,8 +46,17 @@ export const SHARED_CHROME_CSS = `
       --deboss-fill: #eae9e3;
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition { navigation: auto; }
+      html { scroll-behavior: smooth; }
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 210ms;
+      animation-timing-function: var(--ease-power);
+    }
+
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100dvh;
@@ -67,29 +78,30 @@ export const SHARED_CHROME_CSS = `
       outline: 2px solid var(--blue);
       outline-offset: 2px;
     }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
 
     .rail {
       width: var(--rail);
-      max-width: calc(100% - 36px);
+      max-width: calc(100% - 28px);
       margin-inline: auto;
     }
 
-    /* Sticky 72px Header */
+    /* Sticky 72px Header with scroll elevation */
     .site-header {
       position: sticky;
       top: 0;
       z-index: 40;
       height: var(--header-h);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid #f0f0f2;
+      view-transition-name: neko-topbar;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease), box-shadow 240ms var(--ease);
+    }
+    .site-header.is-scrolled, .docs-header.is-scrolled {
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom-color: #e6e7ec;
+      box-shadow: 0 6px 24px -14px rgba(17, 24, 39, 0.14);
     }
     .header-inner {
       height: 100%;
@@ -109,7 +121,15 @@ export const SHARED_CHROME_CSS = `
       color: var(--ink);
       white-space: nowrap;
     }
-    .brand img { width: 34px; height: 34px; object-fit: contain; }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      transition: transform 260ms var(--ease-spring);
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .brand:hover img { transform: rotate(-7deg) scale(1.07); }
+    }
 
     .nav-links {
       justify-self: center;
@@ -151,7 +171,12 @@ export const SHARED_CHROME_CSS = `
       font-weight: 550;
       letter-spacing: -0.012em;
       white-space: nowrap;
-      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), box-shadow 140ms var(--ease);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), box-shadow 180ms var(--ease), transform 140ms var(--ease-spring);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .btn:active { transform: scale(0.975); }
     }
     .btn-primary {
       background: var(--cta);
@@ -159,43 +184,190 @@ export const SHARED_CHROME_CSS = `
       border: 1px solid rgba(0, 0, 0, 0.9);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(17, 24, 39, 0.14);
     }
-    .btn-primary:hover { background: var(--cta-hover); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover {
+        background: var(--cta-hover);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px -6px rgba(17, 24, 39, 0.34);
+      }
+      .btn-secondary:hover {
+        background: #f7f7f9;
+        border-color: #cfd2dc;
+        box-shadow: 0 4px 12px -6px rgba(17, 24, 39, 0.14);
+      }
+    }
     .btn-secondary {
       background: #ffffff;
       color: #18181b;
       border: 1px solid #e0e2e9;
       box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     }
-    .btn-secondary:hover { background: #f7f7f9; border-color: #cfd2dc; }
     .btn-header { height: 36px; padding: 0 16px; font-size: 13px; }
 
     .mobile-menu-btn {
       display: none;
       align-items: center;
       justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 7px;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
       border: 1px solid var(--card-border);
       background: #ffffff;
       color: var(--ink);
+      touch-action: manipulation;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease-spring);
     }
-    #mobile-nav[popover] {
+    @media (prefers-reduced-motion: no-preference) {
+      .mobile-menu-btn:active { transform: scale(0.94); }
+    }
+    #mobile-nav[popover], #docs-mobile-nav[popover] {
       position: fixed;
-      inset: calc(var(--header-h) + 8px) 16px auto 16px;
+      inset: calc(var(--header-h) + 8px) 14px auto 14px;
       margin: 0 auto;
       padding: 10px;
-      border-radius: 10px;
+      border-radius: 12px;
       border: 1px solid var(--card-border);
-      background: #ffffff;
-      max-width: 360px;
-      box-shadow: 0 16px 40px rgba(17, 24, 39, 0.12);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      max-width: 380px;
+      box-shadow: 0 22px 48px -12px rgba(17, 24, 39, 0.18);
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 220ms;
+      transition-timing-function: var(--ease-power);
+      transition-behavior: allow-discrete;
     }
-    #mobile-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-    #mobile-nav a { display: block; padding: 10px 12px; border-radius: 7px; font-size: 14px; font-weight: 500; }
-    #mobile-nav a:hover { background: var(--card-bg); }
+    @media (prefers-reduced-motion: no-preference) {
+      #mobile-nav[popover], #docs-mobile-nav[popover] {
+        transform: translateY(-8px) scale(0.975);
+      }
+    }
+    #mobile-nav[popover]:popover-open, #docs-mobile-nav[popover]:popover-open {
+      opacity: 1;
+      @starting-style { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #mobile-nav[popover]:popover-open, #docs-mobile-nav[popover]:popover-open {
+        transform: translateY(0) scale(1);
+        @starting-style { transform: translateY(-8px) scale(0.975); }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #mobile-nav[popover], #docs-mobile-nav[popover] { transition-duration: 80ms; }
+    }
+    #mobile-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+    #mobile-nav a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 500;
+      transition: background-color 120ms var(--ease);
+    }
+    #mobile-nav a:hover, #mobile-nav a:active { background: var(--card-bg); }
+
+    /* GSAP-signature Compositor Scroll-Reveal + Soft Spotlight + Toast + Back-to-Top */
+    @media (prefers-reduced-motion: no-preference) {
+      html.neko-motion [data-reveal] {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.988);
+        will-change: opacity, transform;
+      }
+      html.neko-motion [data-reveal].is-revealed {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition:
+          opacity 540ms var(--ease-power) calc(var(--stagger, 0) * 65ms),
+          transform 620ms var(--ease-power) calc(var(--stagger, 0) * 65ms);
+        will-change: auto;
+      }
+    }
+
+    [data-spotlight] {
+      position: relative;
+      isolation: isolate;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      [data-spotlight]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(17, 24, 39, 0.042), transparent 72%);
+        transition: opacity 220ms var(--ease);
+        z-index: 0;
+      }
+      [data-spotlight]:hover::after { opacity: 1; }
+    }
+
+    .neko-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #141418;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 550;
+      letter-spacing: -0.01em;
+      box-shadow: 0 14px 36px -8px rgba(17, 24, 39, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-power), transform 260ms var(--ease-spring);
+    }
+    .neko-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+    .neko-toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+    }
+
+    .neko-top-btn {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right, 18px));
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid #e3e5ec;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      color: #18181b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px -8px rgba(17, 24, 39, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.94);
+      transition: opacity 200ms var(--ease), transform 240ms var(--ease-spring), border-color 140ms var(--ease);
+    }
+    .neko-top-btn.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .neko-top-btn:hover { border-color: #c7cad4; transform: translateY(-2px); }
+    }
 
     @media (max-width: 820px) {
+      :root { --header-h: 64px; }
       .header-inner { grid-template-columns: auto 1fr auto; }
       .nav-links, .btn-header { display: none; }
       .mobile-menu-btn { display: inline-flex; }
@@ -284,6 +456,11 @@ export const SHARED_CHROME_CSS = `
       z-index: 5;
       transform: rotate(-3deg);
       filter: drop-shadow(0 12px 26px rgba(17, 24, 39, 0.16));
+      pointer-events: auto;
+      transition: transform 340ms var(--ease-spring);
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .monument-neko:hover { transform: rotate(-5.5deg) translateY(-6px) scale(1.02); }
     }
     @media (max-width: 720px) {
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -294,6 +471,11 @@ export const SHARED_CHROME_CSS = `
         width: 148px;
         height: 148px;
       }
+    }
+    @media (max-width: 400px) {
+      .footer-grid { gap: 18px 14px; }
+      .footer-monument { height: 88px; }
+      .monument-neko { right: -24px; bottom: -48px; width: 128px; height: 128px; }
     }
 `;
 
@@ -427,4 +609,104 @@ export function renderSiteFooter(): string {
       <img class="monument-neko" src="/neko-peek.png" width="398" height="398" alt="" />
     </div>
   </footer>`;
+}
+
+/**
+ * Shared zero-dependency GSAP-caliber compositor motion & micro-interaction engine:
+ * - Opt-in staggered viewport scroll reveals (`[data-reveal]`) respecting `prefers-reduced-motion`
+ * - Scroll-linked header elevation + Floating Back-to-Top button
+ * - Fine-pointer soft ambient card spotlight (`[data-spotlight]`)
+ * - Global tactile Toast notification pill (`window.__nekoToast(msg)`)
+ */
+export function renderMotionChrome(scriptNonce = '', includeTopBtn = true): string {
+  const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
+  const topBtnHtml = includeTopBtn
+    ? `<button type="button" class="neko-top-btn" id="nekoTopBtn" aria-label="Cuộn lên đầu trang">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+  </button>`
+    : '';
+  return `
+  <div class="neko-toast" id="nekoToast" role="status" aria-live="polite" aria-atomic="true">
+    <span class="neko-toast-dot" aria-hidden="true"></span>
+    <span id="nekoToastText">Đã sao chép</span>
+  </div>
+  ${topBtnHtml}
+  <script nonce="${safeNonce}">
+    (function () {
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var fine = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+      // Global calm tactile toast helper
+      var toastTimer = null;
+      window.__nekoToast = function (msg) {
+        var el = document.getElementById("nekoToast");
+        var txt = document.getElementById("nekoToastText");
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+      };
+
+      // Staggered viewport scroll reveals (always visible if reduced motion)
+      var reveals = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]"));
+      if (!reduced && "IntersectionObserver" in window && reveals.length) {
+        document.documentElement.classList.add("neko-motion");
+        var vh = window.innerHeight || 900;
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+        reveals.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.top < vh * 0.92) {
+            requestAnimationFrame(function () { el.classList.add("is-revealed"); });
+          } else {
+            io.observe(el);
+          }
+        });
+      } else {
+        reveals.forEach(function (el) { el.classList.add("is-revealed"); });
+      }
+
+      // Header scroll shadow + Back-to-top button
+      var hdr = document.querySelector(".site-header, .docs-header");
+      var topBtn = document.getElementById("nekoTopBtn");
+      var scrollTick = false;
+      function onScroll() {
+        scrollTick = false;
+        var y = window.scrollY || 0;
+        if (hdr) hdr.classList.toggle("is-scrolled", y > 10);
+        if (topBtn) topBtn.classList.toggle("show", y > 460);
+      }
+      window.addEventListener("scroll", function () {
+        if (!scrollTick) {
+          scrollTick = true;
+          requestAnimationFrame(onScroll);
+        }
+      }, { passive: true });
+      onScroll();
+
+      if (topBtn) {
+        topBtn.addEventListener("click", function () {
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        });
+      }
+
+      // Fine-pointer subtle ambient spotlight on cards
+      if (fine) {
+        document.querySelectorAll("[data-spotlight]").forEach(function (card) {
+          card.addEventListener("pointermove", function (e) {
+            var r = card.getBoundingClientRect();
+            card.style.setProperty("--mx", (e.clientX - r.left).toFixed(1) + "px");
+            card.style.setProperty("--my", (e.clientY - r.top).toFixed(1) + "px");
+          }, { passive: true });
+        });
+      }
+    })();
+  </script>`;
 }

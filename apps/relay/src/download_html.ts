@@ -2,6 +2,7 @@ import {
   NEKO_RELEASE_VERSION,
   SHARED_CHROME_CSS,
   SHARED_FONT_LINKS,
+  renderMotionChrome,
   renderSiteFooter,
   renderSiteHeader,
 } from './shared_chrome';
@@ -92,19 +93,35 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       color: #383842;
       font-size: 13.5px;
       font-weight: 550;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+      touch-action: manipulation;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease), transform 140ms var(--ease-spring), box-shadow 160ms var(--ease);
     }
-    .os-pill:hover { border-color: #cfd2dc; color: #111114; }
+    @media (prefers-reduced-motion: no-preference) {
+      .os-pill:active { transform: scale(0.96); }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .os-pill:hover { border-color: #cfd2dc; color: #111114; }
+    }
     .os-pill[aria-selected="true"] {
       background: var(--cta);
       border-color: var(--cta);
       color: #ffffff;
       font-weight: 600;
+      box-shadow: 0 4px 12px -4px rgba(17, 24, 39, 0.28);
     }
 
     /* Main 2-column download showcase card */
     .dl-panel { display: none; margin-top: 22px; }
     .dl-panel.active { display: block; }
+    @media (prefers-reduced-motion: no-preference) {
+      .dl-panel.active {
+        animation: panelIn 280ms var(--ease-power) both;
+      }
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .dl-card {
       background: var(--card-bg);
@@ -300,6 +317,20 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       display: flex;
       flex-direction: column;
       gap: 6px;
+      transition: border-color 160ms var(--ease), transform 220ms var(--ease-power), box-shadow 220ms var(--ease);
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .step-tile:hover {
+        border-color: #d6d8e2;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px -16px rgba(17, 24, 39, 0.12);
+      }
+    }
+    .mini-setup-lg { cursor: pointer; }
+    .replay-hint {
+      font-size: 10.5px;
+      color: #8b8d9a;
+      font-weight: 500;
     }
     .step-num {
       font-size: 12px;
@@ -318,9 +349,16 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       color: #70727e;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .dl-card { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
       .steps-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 440px) {
+      .dl-cta-row { flex-direction: column; }
+      .dl-cta-row .btn-dl { width: 100%; height: 44px; }
+      .os-pill { height: 40px; padding: 0 16px; }
     }
   </style>
 </head>
@@ -526,17 +564,17 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
 
       <!-- 3 Numbered Step Cards (exact download_page_concept cadence) -->
       <div class="steps-grid">
-        <div class="step-tile">
+        <div class="step-tile" data-reveal data-spotlight style="--stagger:0;">
           <span class="step-num">01</span>
           <strong>Tải NekoHubSetup.exe</strong>
           <span>Gói cài gọn nhẹ 333 KB, không kèm quảng cáo hay bước cấu hình thừa.</span>
         </div>
-        <div class="step-tile">
+        <div class="step-tile" data-reveal data-spotlight style="--stagger:1;">
           <span class="step-num">02</span>
           <strong>Cài ẩn trong 15 giây</strong>
           <span>Tự cài đặt, đăng ký chạy nền khi khởi động và bật sẵn cổng cục bộ.</span>
         </div>
-        <div class="step-tile">
+        <div class="step-tile" data-reveal data-spotlight style="--stagger:2;">
           <span class="step-num">03</span>
           <strong>Mở NekoHub &amp; quét QR trên iPhone</strong>
           <span>Đăng nhập Cloud hoặc quét mã QR cục bộ để điều khiển AI từ mọi nơi.</span>
@@ -585,31 +623,51 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
           navigator.clipboard.writeText(el.textContent || '').then(function () {
             var prev = btn.textContent;
             btn.textContent = 'Đã chép ✓';
+            if (window.__nekoToast) window.__nekoToast('Đã sao chép lệnh cài đặt ✓');
             setTimeout(function () { btn.textContent = prev; }, 1400);
           }).catch(function () {});
         });
       });
 
-      // Gentle monotonic stage preview on Windows installer mockup
-      var stages = [
-        { pct: 46, label: 'Đang tải NekoHub...' },
-        { pct: 84, label: 'Đang cài đặt NekoHub...' },
-        { pct: 100, label: 'Đã sẵn sàng' }
-      ];
-      var idx = 1;
-      setInterval(function () {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        idx = (idx + 1) % stages.length;
-        var st = stages[idx];
+      // WCAG-compliant one-shot monotonic installer preview + click-to-replay
+      var replayLock = false;
+      function runSetupSim() {
+        if (replayLock) return;
+        replayLock = true;
         var f = document.getElementById('setupStageFill');
         var p = document.getElementById('setupStagePct');
         var l = document.getElementById('setupStageLbl');
-        if (f) f.style.width = st.pct + '%';
-        if (p) p.textContent = st.pct + '%';
-        if (l) l.textContent = st.label;
-      }, 3000);
+        var seq = [
+          { pct: 22, label: 'Đang tải NekoHub...', delay: 0 },
+          { pct: 64, label: 'Đăng ký dịch vụ nền...', delay: 520 },
+          { pct: 100, label: 'Đã sẵn sàng ✓', delay: 1120 },
+          { pct: 84, label: 'Đang cài đặt NekoHub...', delay: 2900 }
+        ];
+        seq.forEach(function (st, i) {
+          setTimeout(function () {
+            if (f) f.style.width = st.pct + '%';
+            if (p) p.textContent = st.pct + '%';
+            if (l) l.textContent = st.label;
+            if (i === seq.length - 1) replayLock = false;
+          }, st.delay);
+        });
+      }
+      var setupCard = document.querySelector('[data-panel="windows"] .mini-setup-lg');
+      if (setupCard) {
+        setupCard.setAttribute('role', 'button');
+        setupCard.setAttribute('tabindex', '0');
+        setupCard.setAttribute('title', 'Chạm để xem mô phỏng cài ẩn 1 chạm');
+        setupCard.addEventListener('click', function () {
+          runSetupSim();
+          if (window.__nekoToast) window.__nekoToast('Mô phỏng trình cài đặt NekoHubSetup.exe');
+        });
+        setupCard.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runSetupSim(); }
+        });
+      }
     })();
   </script>
+  ${renderMotionChrome(safeNonce, true)}
 </body>
 </html>`;
 }

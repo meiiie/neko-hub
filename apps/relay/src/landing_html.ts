@@ -1,3 +1,5 @@
+import { renderMotionChrome } from './shared_chrome';
+
 /**
  * High-craft 1:1 optical implementation of Concept 3 ("Full-Page Blueprint")
  * for NekoHub (`https://nekohub.holilihu.online/`).
@@ -34,9 +36,11 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
   <style>
     :root {
       color-scheme: light;
-      --rail: min(1080px, 75vw);
+      --rail: min(1080px, calc(100vw - clamp(28px, 6vw, 128px)));
       --header-h: 72px;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-power: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
       --bg: #ffffff;
       --card-bg: #f9f9fb;
@@ -64,8 +68,17 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       --deboss-fill: #eae9e3;
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition { navigation: auto; }
+      html { scroll-behavior: smooth; }
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 210ms;
+      animation-timing-function: var(--ease-power);
+    }
+
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100dvh;
@@ -88,17 +101,10 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       outline-offset: 2px;
     }
     section[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
 
     .rail {
       width: var(--rail);
-      max-width: calc(100% - 36px);
+      max-width: calc(100% - 28px);
       margin-inline: auto;
     }
 
@@ -108,9 +114,17 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       top: 0;
       z-index: 40;
       height: var(--header-h);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid #f0f0f2;
+      view-transition-name: neko-topbar;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease), box-shadow 240ms var(--ease);
+    }
+    .site-header.is-scrolled {
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom-color: #e6e7ec;
+      box-shadow: 0 6px 24px -14px rgba(17, 24, 39, 0.14);
     }
     .header-inner {
       height: 100%;
@@ -130,7 +144,15 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       color: var(--ink);
       white-space: nowrap;
     }
-    .brand img { width: 34px; height: 34px; object-fit: contain; }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      transition: transform 260ms var(--ease-spring);
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .brand:hover img { transform: rotate(-7deg) scale(1.07); }
+    }
 
     .nav-links {
       justify-self: center;
@@ -763,8 +785,17 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     }
 
     @media (max-width: 960px) {
-      .bento-grid { grid-template-columns: 1fr; }
+      .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bento-card:last-child { grid-column: 1 / -1; }
       .bento-card { min-height: auto; }
+    }
+    @media (max-width: 640px) {
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-card:last-child { grid-column: auto; }
+    }
+    @media (max-width: 400px) {
+      .flow-pill { padding: 7px 12px; font-size: 12.5px; }
+      .bento-card { padding: 18px 16px 20px; }
     }
 
     /* ── 4. Dark Contrast Band (#0F1014 ambient + top-lit #17181E card) ──── */
@@ -966,7 +997,112 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       z-index: 5;
       transform: rotate(-3deg);
       filter: drop-shadow(0 12px 26px rgba(17, 24, 39, 0.16));
+      pointer-events: auto;
+      transition: transform 340ms var(--ease-spring);
     }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .monument-neko:hover { transform: rotate(-5.5deg) translateY(-6px) scale(1.02); }
+      .btn:active, .machine-btn:active { transform: scale(0.975); }
+      .bento-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -16px rgba(17, 24, 39, 0.12); }
+    }
+    .bento-card { transition: border-color 160ms var(--ease), transform 220ms var(--ease-power), box-shadow 220ms var(--ease); }
+    .harness-chip {
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 160ms var(--ease-spring), color 140ms var(--ease);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .harness-chip:hover { border-color: #141418; color: #111114; transform: translateY(-1px); }
+    }
+    .mini-setup { cursor: pointer; }
+
+    /* Shared GSAP-caliber compositor scroll-reveal, spotlight, toast & back-to-top */
+    @media (prefers-reduced-motion: no-preference) {
+      html.neko-motion [data-reveal] {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.988);
+        will-change: opacity, transform;
+      }
+      html.neko-motion [data-reveal].is-revealed {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition:
+          opacity 540ms var(--ease-power) calc(var(--stagger, 0) * 70ms),
+          transform 620ms var(--ease-power) calc(var(--stagger, 0) * 70ms);
+        will-change: auto;
+      }
+      #mobile-nav[popover] {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.975);
+        transition-property: opacity, transform, display, overlay;
+        transition-duration: 210ms;
+        transition-timing-function: var(--ease-power);
+        transition-behavior: allow-discrete;
+      }
+      #mobile-nav[popover]:popover-open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        @starting-style { opacity: 0; transform: translateY(-8px) scale(0.975); }
+      }
+    }
+    [data-spotlight] { position: relative; isolation: isolate; }
+    @media (hover: hover) and (pointer: fine) {
+      [data-spotlight]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(17, 24, 39, 0.042), transparent 72%);
+        transition: opacity 220ms var(--ease);
+        z-index: 0;
+      }
+      [data-spotlight]:hover::after { opacity: 1; }
+    }
+    .neko-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #141418;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 550;
+      box-shadow: 0 14px 36px -8px rgba(17, 24, 39, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-power), transform 260ms var(--ease-spring);
+    }
+    .neko-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .neko-toast-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22); }
+    .neko-top-btn {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right, 18px));
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid #e3e5ec;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      color: #18181b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px -8px rgba(17, 24, 39, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.94);
+      transition: opacity 200ms var(--ease), transform 240ms var(--ease-spring), border-color 140ms var(--ease);
+    }
+    .neko-top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
 
     @media (max-width: 720px) {
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -977,6 +1113,12 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         width: 148px;
         height: 148px;
       }
+    }
+    @media (max-width: 400px) {
+      .footer-grid { gap: 18px 14px; }
+      .footer-monument { height: 88px; }
+      .monument-neko { right: -24px; bottom: -48px; width: 128px; height: 128px; }
+      .machine-row { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -1210,7 +1352,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     <section class="bento-section" id="features">
       <div class="rail">
         <div class="bento-grid">
-          <article class="bento-card">
+          <article class="bento-card" data-reveal data-spotlight style="--stagger:0;">
             <div>
               <h2>Cục bộ 100%</h2>
               <p>Dữ liệu không qua cloud</p>
@@ -1232,26 +1374,26 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
             </div>
           </article>
 
-          <article class="bento-card">
+          <article class="bento-card" data-reveal data-spotlight style="--stagger:1;">
             <div>
               <h2>Đa Harness</h2>
               <p>Hỗ trợ nhiều mô hình</p>
             </div>
             <div class="harness-wrap">
-              <span class="harness-chip">Antigravity</span>
-              <span class="harness-chip">Claude Code</span>
-              <span class="harness-chip">Codex</span>
-              <span class="harness-chip">OpenCode</span>
-              <span class="harness-chip">Neko Core</span>
+              <button type="button" class="harness-chip" data-jump-harness="antigravity">Antigravity</button>
+              <button type="button" class="harness-chip" data-jump-harness="claude">Claude Code</button>
+              <button type="button" class="harness-chip" data-jump-harness="codex">Codex</button>
+              <button type="button" class="harness-chip" data-jump-harness="opencode">OpenCode</button>
+              <button type="button" class="harness-chip" data-jump-harness="antigravity">Neko Core</button>
             </div>
           </article>
 
-          <article class="bento-card">
+          <article class="bento-card" data-reveal data-spotlight style="--stagger:2;">
             <div>
               <h2>Cài ẩn 1 chạm</h2>
               <p>Nhanh chóng &amp; bảo mật</p>
             </div>
-            <div class="mini-setup" aria-label="Cửa sổ cài đặt NekoHubSetup.exe">
+            <div class="mini-setup" id="bentoMiniSetup" role="button" tabindex="0" title="Chạm để xem mô phỏng cài đặt" aria-label="Cửa sổ cài đặt NekoHubSetup.exe — chạm để chạy mô phỏng">
               <div class="mini-setup-head">
                 <span>NekoHubSetup.exe</span>
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1276,7 +1418,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
 
     <!-- ── Section 3: Dark Contrast Band (#0F1014 + Top-Lit 38.5% Card) ── -->
     <section class="cloud-band" id="cloud">
-      <div class="cloud-card">
+      <div class="cloud-card" data-reveal>
         <img class="cloud-mascot" src="/neko-peek.png" width="68" height="68" alt="NekoHub" />
         <h2>Chào mừng đến với NekoHub</h2>
         <p class="cloud-sub" id="cloudSub">Thiết bị đang kết nối</p>
@@ -1481,8 +1623,52 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
           this.setAttribute('data-approved', 'true');
           this.textContent = '✓ Đã duyệt từ iPhone · Đang chạy kiểm thử';
           document.getElementById('deskSyncState').textContent = 'Đã duyệt từ iPhone';
+          if (window.__nekoToast) window.__nekoToast('Đã đồng bộ duyệt lệnh từ iPhone ✓');
         }
       });
+
+      // Bento harness chips jump smoothly to hero preview & activate selected harness
+      document.querySelectorAll('[data-jump-harness]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var key = chip.getAttribute('data-jump-harness') || 'antigravity';
+          var targetBtn = document.querySelector('.desk-nav-row[data-harness="' + key + '"]');
+          if (targetBtn) targetBtn.click();
+          var heroEl = document.querySelector('.hero-devices');
+          if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (window.__nekoToast) window.__nekoToast('Đang xem mô phỏng ' + chip.textContent.trim());
+        });
+      });
+
+      // Interactive Bento NekoHubSetup.exe 1-touch replay
+      var bentoSetup = document.getElementById('bentoMiniSetup');
+      var replayBusy = false;
+      function replayBentoSetup() {
+        if (replayBusy) return;
+        replayBusy = true;
+        var fill = document.getElementById('miniSetupFill');
+        var pct = document.getElementById('miniSetupPct');
+        var txt = document.getElementById('miniSetupText');
+        var frames = [
+          { w: '18%', p: '18%', t: 'Đang tải gói 333 KB...', d: 0 },
+          { w: '62%', p: '62%', t: 'Đăng ký dịch vụ nền...', d: 480 },
+          { w: '100%', p: '100%', t: 'Hoàn tất trong 15 giây ✓', d: 1050 },
+          { w: '84%', p: '84%', t: 'Đang cài đặt...', d: 2600 }
+        ];
+        frames.forEach(function (f, i) {
+          setTimeout(function () {
+            if (fill) fill.style.width = f.w;
+            if (pct) pct.textContent = f.p;
+            if (txt) txt.textContent = f.t;
+            if (i === frames.length - 1) replayBusy = false;
+          }, f.d);
+        });
+      }
+      if (bentoSetup) {
+        bentoSetup.addEventListener('click', replayBentoSetup);
+        bentoSetup.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replayBentoSetup(); }
+        });
+      }
 
       function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -1518,6 +1704,7 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         .catch(function () {});
     })();
   </script>
+  ${renderMotionChrome(safeNonce, true)}
 </body>
 </html>`;
 }

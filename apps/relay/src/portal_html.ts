@@ -1,4 +1,4 @@
-import { SHARED_CHROME_CSS, SHARED_FONT_LINKS } from './shared_chrome';
+import { SHARED_CHROME_CSS, SHARED_FONT_LINKS, renderMotionChrome } from './shared_chrome';
 
 /**
  * Calm Paper Light Cloud Sign-In & Machines Portal (`/app`, `/login`, `/pair`)
@@ -80,30 +80,49 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       color: #6e707c;
     }
 
-    /* Segmented Auth Switcher */
+    /* Segmented Auth Switcher with Spring Sliding Pill */
     .seg-track {
+      position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
       padding: 3.5px;
       border-radius: 10px;
       background: #f3f4f6;
       margin-bottom: 20px;
+      isolation: isolate;
+    }
+    .seg-track::before {
+      content: "";
+      position: absolute;
+      top: 3.5px;
+      bottom: 3.5px;
+      left: 3.5px;
+      width: calc(50% - 3.5px);
+      border-radius: 7.5px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.10);
+      z-index: 0;
+      transition: transform 280ms var(--ease-spring);
+    }
+    .seg-track[data-mode="register"]::before {
+      transform: translateX(100%);
     }
     .seg-btn {
-      height: 34px;
+      position: relative;
+      z-index: 1;
+      height: 36px;
       border: 0;
       border-radius: 7.5px;
       background: transparent;
       color: #6e707c;
       font-size: 13px;
       font-weight: 550;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease), box-shadow 140ms var(--ease);
+      touch-action: manipulation;
+      transition: color 160ms var(--ease);
     }
     .seg-btn[aria-selected="true"] {
-      background: #ffffff;
       color: #111114;
       font-weight: 650;
-      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.09);
     }
 
     .field { margin-bottom: 14px; }
@@ -357,6 +376,16 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       .tools-grid { grid-template-columns: 1fr; }
       #userChip { display: none !important; }
     }
+    @media (max-width: 440px) {
+      .portal-main { padding: 20px 14px 28px; }
+      .auth-card { padding: 24px 18px 20px; border-radius: 14px; }
+      .text-input { height: 44px; font-size: 16px; }
+      .btn-submit { height: 44px; }
+      .panel-card { padding: 16px; }
+      .dev-row { padding: 13px; }
+      .dev-actions { width: 100%; }
+      .dev-actions .btn-primary { flex: 1; }
+    }
   </style>
 </head>
 <body>
@@ -406,12 +435,12 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
 
   <main class="portal-main" id="portalMain">
     <!-- ── State 1: Centered Architectural Sign-In / Register Card ────────── -->
-    <section class="auth-card" id="authSection" aria-label="Đăng nhập NekoHub Cloud">
+    <section class="auth-card" id="authSection" data-reveal aria-label="Đăng nhập NekoHub Cloud">
       <img class="auth-mascot" src="/neko-peek.png" width="66" height="66" alt="NekoHub" />
       <h1 id="authHeading">Chào mừng đến với NekoHub</h1>
       <p class="auth-sub" id="authSub">Đăng nhập để kết nối tới các máy tính của bạn</p>
 
-      <div class="seg-track" role="tablist" aria-label="Chế độ tài khoản">
+      <div class="seg-track" id="segTrack" data-mode="login" role="tablist" aria-label="Chế độ tài khoản">
         <button type="button" class="seg-btn" role="tab" id="tabLogin" aria-selected="true">Đăng nhập</button>
         <button type="button" class="seg-btn" role="tab" id="tabRegister" aria-selected="false">Tạo tài khoản</button>
       </div>
@@ -552,6 +581,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       function setMode(mode) {
         authMode = mode;
         var isReg = mode === "register";
+        if ($("segTrack")) $("segTrack").setAttribute("data-mode", isReg ? "register" : "login");
         $("tabLogin").setAttribute("aria-selected", String(!isReg));
         $("tabRegister").setAttribute("aria-selected", String(isReg));
         $("nameField").style.display = isReg ? "" : "none";
@@ -690,6 +720,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
             $("btnDownloadAutoCmd").textContent = "Tải NekoHub-Setup.cmd (Tự ghép)";
           }
           $("setupKeyBox").style.display = "block";
+          if (window.__nekoToast) window.__nekoToast("Đã cấp khóa tự ghép mới (hiệu lực 15 phút) ✓");
         } catch {}
       }
 
@@ -749,7 +780,10 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       }
       $("btnLogout").addEventListener("click", doLogout);
       $("btnMobileLogout").addEventListener("click", doLogout);
-      $("btnRefreshDevices").addEventListener("click", loadDevices);
+      $("btnRefreshDevices").addEventListener("click", function () {
+        loadDevices();
+        if (window.__nekoToast) window.__nekoToast("Đang cập nhật danh sách thiết bị...");
+      });
       $("btnIssueKey").addEventListener("click", generateSetupKey);
       $("btnGenKeyInline").addEventListener("click", generateSetupKey);
       $("btnApproveBanner").addEventListener("click", function () { approveCode(PREFILL); });
@@ -760,11 +794,13 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
       $("btnCopyWin").addEventListener("click", function () {
         navigator.clipboard.writeText($("setupWinCmd").textContent || "").catch(function () {});
         $("btnCopyWin").textContent = "Đã chép ✓";
+        if (window.__nekoToast) window.__nekoToast("Đã sao chép lệnh Windows ✓");
         setTimeout(function () { $("btnCopyWin").textContent = "Sao chép"; }, 1400);
       });
       $("btnCopyUnix").addEventListener("click", function () {
         navigator.clipboard.writeText($("setupUnixCmd").textContent || "").catch(function () {});
         $("btnCopyUnix").textContent = "Đã chép ✓";
+        if (window.__nekoToast) window.__nekoToast("Đã sao chép lệnh macOS/Linux ✓");
         setTimeout(function () { $("btnCopyUnix").textContent = "Sao chép"; }, 1400);
       });
 
@@ -777,6 +813,7 @@ export function renderPortalHtml(origin: string, prefillCode = '', scriptNonce =
         .catch(function () {});
     })();
   </script>
+  ${renderMotionChrome(safeNonce, false)}
 </body>
 </html>`;
 }
