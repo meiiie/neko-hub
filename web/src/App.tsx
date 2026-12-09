@@ -5,7 +5,7 @@ import { Composer, type PendingImage } from './components/Composer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NewConversationView } from './components/NewConversationView';
 import type { InspectorTab } from './components/InspectorDrawer';
-import { ConnectingScreen, PairingGate } from './components/PairingGate';
+import { ConnectingScreen, CustomizeThemeStep, PairingGate } from './components/PairingGate';
 import type { SettingsSection } from './components/SettingsModal';
 import { type MainViewKind, Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
@@ -187,6 +187,13 @@ export default function App() {
   const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
   const [commandOpen, setCommandOpen] = useState(false);
   const [pairModalOpen, setPairModalOpen] = useState(false);
+  const [showWelcomeCustomize, setShowWelcomeCustomize] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('welcome') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [fleetModalOpen, setFleetModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('general');
@@ -1809,14 +1816,23 @@ export default function App() {
     m.sidebar.customizations,
   ]);
 
-  // Deep-link support (e.g. Cloud Portal 1-click "Install iPhone App via USB" -> ?action=install-ios)
+  // Deep-link support (e.g. Cloud Portal 1-click "Install iPhone App via USB" -> ?action=install-ios,
+  // or fresh NekoHubSetup.exe silent install -> ?welcome=1)
   useEffect(() => {
     if (!authReady || !authenticated) return;
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action');
+    let mutated = false;
     if (action === 'install-ios' || action === 'pair') {
       setPairModalOpen(true);
       params.delete('action');
+      mutated = true;
+    }
+    if (params.has('welcome')) {
+      params.delete('welcome');
+      mutated = true;
+    }
+    if (mutated) {
       const qs = params.toString();
       const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', cleanUrl);
@@ -1824,7 +1840,28 @@ export default function App() {
   }, [authReady, authenticated]);
 
   if (!authReady) return <ConnectingScreen />;
-  if (!authenticated) return <PairingGate onAuthenticated={() => setAuthenticated(true)} />;
+  if (!authenticated) {
+    return (
+      <PairingGate
+        theme={theme}
+        onSelectTheme={setTheme}
+        onAuthenticated={() => setAuthenticated(true)}
+      />
+    );
+  }
+  if (showWelcomeCustomize) {
+    return (
+      <CustomizeThemeStep
+        theme={theme}
+        onSelectTheme={(next) => {
+          setTheme(next);
+          void handleSaveSettings({ ...settings, theme: next });
+        }}
+        ctaLabel={m.pairing.startWorkspace}
+        onContinue={() => setShowWelcomeCustomize(false)}
+      />
+    );
+  }
 
   const isRunning =
     detail?.summary.status === 'running' || detail?.summary.status === 'cancelling' || sending;

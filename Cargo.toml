@@ -6,6 +6,7 @@ members = [
     "crates/gravity-adapter",
     "crates/gravity-core",
     "crates/gravity-server",
+    "crates/gravity-setup",
     "harness",
 ]
 

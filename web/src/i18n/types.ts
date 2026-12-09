@@ -24,6 +24,21 @@ export interface Messages {
   };
   pairing: {
     connecting: string;
+    customizeTitle: string;
+    customizeSubtitle: string;
+    themeLight: string;
+    themeDark: string;
+    themeSystem: string;
+    preferencesDisclosure: string;
+    nextStep: string;
+    startWorkspace: string;
+    backToCustomize: string;
+    welcomeTitle: string;
+    welcomeSubtitle: string;
+    autoPasteCta: string;
+    manualTokenLink: string;
+    hideManualToken: string;
+    madeWith: string;
     subtitle: string;
     tokenLabel: string;
     placeholder: string;

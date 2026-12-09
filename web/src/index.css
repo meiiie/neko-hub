@@ -1423,3 +1423,25 @@ textarea:is(:autofill, :-webkit-autofill) {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 116px;
 }
+
+/* Devin-inspired calm signature splash entrance */
+@keyframes gh-splash-reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.gh-splash-reveal {
+  animation: gh-splash-reveal 360ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-splash-reveal {
+    animation: none;
+  }
+}

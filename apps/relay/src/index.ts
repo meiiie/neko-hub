@@ -1,6 +1,7 @@
 import { AccountsDO } from './accounts_do';
 import { base64ToBytes, bytesToBase64 } from './crypto';
 import { DeviceRelayDO } from './device_relay_do';
+import { renderDownloadHtml } from './download_html';
 import { renderPortalHtml } from './portal_html';
 
 export { AccountsDO, DeviceRelayDO };
@@ -373,6 +374,9 @@ export default {
       });
     }
 
+    if (isReadMethod && path === '/dl/setup') {
+      return Response.redirect(`${RELEASE_BASE}/NekoHubSetup.exe`, 302);
+    }
     if (isReadMethod && path === '/dl/windows') {
       return Response.redirect(`${RELEASE_BASE}/nekohub-windows-x86_64.exe`, 302);
     }
@@ -399,7 +403,11 @@ export default {
         "frame-ancestors 'none'",
         "form-action 'self'",
       ].join('; ');
-      return new Response(isHead ? null : renderPortalHtml(url.origin, code, nonce), {
+      const html =
+        path === '/download'
+          ? renderDownloadHtml(url.origin, nonce)
+          : renderPortalHtml(url.origin, code, nonce);
+      return new Response(isHead ? null : html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-cache',
