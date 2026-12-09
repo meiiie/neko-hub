@@ -469,7 +469,8 @@ impl HubRuntime {
             }
 
             // Reconcile disk-persisted transcript items against in-memory ACP `live_items`:
-            // items we already delivered live over ACP are pruned from `live_items` and
+            // items we already delivered live over ACP (including multi-step concatenated
+            // `live-*-asst` / `live-*-think` buffers) are pruned from `live_items` and
             // NOT re-emitted, preventing duplicate turns on remote clients while preserving
             // full live streaming for turns originating in the Desktop app.
             let mut novel_items = Vec::with_capacity(accepted_items.len());
@@ -488,6 +489,7 @@ impl HubRuntime {
                     novel_items.push(item);
                 }
             }
+            prune_reconciled_live_items(&mut entry.live_items, &entry.cached_disk_items, in_flight);
             // Never let stale optimistic `desktop-*` bubbles linger below newer disk replies.
             if !in_flight && let Some(ref disk_ts) = latest_disk_ts {
                 entry.desktop_dispatch_at = None;
@@ -690,6 +692,118 @@ pub(crate) fn prune_stale_desktop_optimistic_items(
     });
 }
 
+/// Strips all whitespace for resilient comparison between a single concatenated ACP
+/// stream buffer (`T1 + T2`) and individual Vault `transcript.jsonl` records (`[T1, T2]`).
+fn compact_no_ws(raw: &str) -> String {
+    raw.chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// Returns `true` when an in-memory ACP `live-*` item is already represented by one or
+/// more persisted disk transcript items (handling both 1:1 exact matches and multi-step
+/// turns where `agy acp` concatenated multiple planner responses/thoughts into one
+/// `live-*-asst` / `live-*-think` buffer while Vault wrote separate `step-*` records).
+pub(crate) fn live_item_covered_by_disk(live: &TimelineItem, disk_items: &[TimelineItem]) -> bool {
+    if disk_items.is_empty() {
+        return false;
+    }
+    let tail_start = disk_items.len().saturating_sub(96);
+    let tail = &disk_items[tail_start..];
+    if tail
+        .iter()
+        .any(|di| timeline_items_represent_same_event(live, di))
+    {
+        return true;
+    }
+
+    let (live_text, is_thinking) = match &live.payload {
+        TimelineItemKind::AssistantMessage { text, .. } => (text.as_str(), false),
+        TimelineItemKind::Thinking { text } => (text.as_str(), true),
+        _ => return false,
+    };
+    let live_compact = compact_no_ws(live_text);
+    if live_compact.is_empty() {
+        return true;
+    }
+
+    // Check multi-step coverage across same-kind disk items in the recent tail.
+    let mut covered = vec![false; live_compact.len()];
+    for di in tail {
+        let disk_text = match (&di.payload, is_thinking) {
+            (TimelineItemKind::AssistantMessage { text, .. }, false)
+            | (TimelineItemKind::Thinking { text }, true) => text.as_str(),
+            _ => continue,
+        };
+        let disk_compact = compact_no_ws(disk_text);
+        if disk_compact.is_empty() {
+            continue;
+        }
+        if disk_compact == live_compact {
+            return true;
+        }
+        if live_compact.len() >= 16 && disk_compact.contains(&live_compact) {
+            return true;
+        }
+        if disk_compact.len() >= 12 {
+            let mut search_from = 0;
+            while search_from < live_compact.len() {
+                let Some(rel) = live_compact[search_from..].find(&disk_compact) else {
+                    break;
+                };
+                let start = search_from + rel;
+                let end = start + disk_compact.len();
+                covered[start..end].fill(true);
+                search_from = end;
+            }
+        }
+    }
+
+    let covered_bytes = covered.iter().filter(|&&b| b).count();
+    let total_bytes = live_compact.len();
+    covered_bytes * 100 >= total_bytes * 75
+        || (covered_bytes > 0 && total_bytes.saturating_sub(covered_bytes) < 32)
+}
+
+/// Prunes reconciled or superseded optimistic (`live-*` / `desktop-*`) items against the
+/// authoritative persisted disk transcript. Safe no-op when `disk_items` is empty (e.g.,
+/// non-Vault harness sessions whose history lives in memory + `state.db`).
+pub(crate) fn prune_reconciled_live_items(
+    live_items: &mut Vec<TimelineItem>,
+    disk_items: &[TimelineItem],
+    in_flight: bool,
+) {
+    if live_items.is_empty() || disk_items.is_empty() {
+        return;
+    }
+
+    let latest_disk_user_dt = if in_flight {
+        None
+    } else {
+        disk_items
+            .iter()
+            .rev()
+            .find(|di| matches!(di.payload, TimelineItemKind::UserMessage { .. }))
+            .and_then(|di| chrono::DateTime::parse_from_rfc3339(&di.timestamp).ok())
+    };
+
+    live_items.retain(|li| {
+        if live_item_covered_by_disk(li, disk_items) {
+            return false;
+        }
+        // Once a newer turn (`UserMessage`) has persisted to disk while no ACP turn is
+        // in-flight, drop stale `live-*` bubbles from earlier turns (preserving error notices).
+        if !in_flight
+            && li.id.starts_with("live-")
+            && !li.id.ends_with("-err")
+            && let Some(user_dt) = latest_disk_user_dt
+            && let Ok(li_dt) = chrono::DateTime::parse_from_rfc3339(&li.timestamp)
+            && li_dt + chrono::Duration::seconds(1) < user_dt
+        {
+            return false;
+        }
+        true
+    });
+}
+
 /// Returns `true` when an in-memory ACP live item and a Vault disk transcript item
 /// represent the exact same conversation event (different IDs: `live-0-user` vs `step-0`).
 pub(crate) fn timeline_items_represent_same_event(
@@ -811,5 +925,86 @@ mod tests {
         let second = merge_incremental_disk_chunk(&mut entry, 100, 240, chunk);
         assert!(second.is_empty(), "stale concurrent read must emit 0 items");
         assert_eq!(entry.cached_disk_items.len(), 1);
+    }
+
+    fn mk_think(id: &str, step: u64, text: &str) -> TimelineItem {
+        TimelineItem {
+            id: id.to_string(),
+            step_index: step,
+            timestamp: "2026-12-09T04:30:23Z".to_string(),
+            payload: TimelineItemKind::Thinking {
+                text: text.to_string(),
+            },
+        }
+    }
+
+    #[test]
+    fn reconciles_multi_step_concatenated_live_reply_against_split_disk_steps() {
+        let t1 = "Đang chụp đủ 5 màn hình hiện tại của NekoHub để bạn soi trực tiếp.";
+        let t2 = "[ROUTE] web-audit | status=agy-restored\n\n### 1. Xác nhận lỗi mô hình đã hết";
+        let th1 = "Let us run a headless Edge capture across all 5 surfaces first.";
+        let th2 = "Now inspect the captured PNGs and summarize the UX friction points.";
+
+        // ACP concatenated both steps into single `live-*` buffers with zero separator
+        let mut live_items = vec![
+            mk_think("live-12071-think", 12071, &format!("{th1}{th2}")),
+            mk_asst("live-12072-asst", 12072, &format!("{t1}\n\n{t2}")),
+        ];
+        // Vault persisted them as separate `step-*` records
+        let disk_items = vec![
+            mk_user("step-12057-user", 12057, "Chụp màn hình web hiện tại"),
+            mk_think("step-12059-think", 12059, th1),
+            mk_asst("step-12063-asst", 12063, t1),
+            mk_think("step-12071-think", 12071, th2),
+            mk_asst("step-12071-asst", 12071, t2),
+        ];
+
+        prune_reconciled_live_items(&mut live_items, &disk_items, false);
+        assert!(
+            live_items.is_empty(),
+            "multi-step concatenated live items must be fully pruned once split disk steps exist, remaining: {live_items:?}"
+        );
+    }
+
+    #[test]
+    fn prunes_stale_live_items_when_newer_user_turn_exists_on_disk_but_keeps_errors() {
+        let mut old_asst = mk_asst("live-100-asst", 100, "Old turn reply that diverged");
+        old_asst.timestamp = "2026-12-09T04:30:23Z".to_string();
+        let err_notice = TimelineItem {
+            id: "live-101-err".to_string(),
+            step_index: 101,
+            timestamp: "2026-12-09T04:30:25Z".to_string(),
+            payload: TimelineItemKind::Notice {
+                level: gravity_protocol::NoticeLevel::Error,
+                text: "Timeout".to_string(),
+            },
+        };
+        let mut newer_user = mk_user("step-200-user", 200, "Follow-up prompt");
+        newer_user.timestamp = "2026-12-09T04:35:11Z".to_string();
+
+        let mut live_items = vec![old_asst, err_notice];
+        let disk_items = vec![newer_user];
+
+        prune_reconciled_live_items(&mut live_items, &disk_items, false);
+        assert_eq!(live_items.len(), 1);
+        assert_eq!(live_items[0].id, "live-101-err");
+    }
+
+    #[test]
+    fn keeps_unpersisted_live_reply_until_disk_catches_up() {
+        let mut live_asst = mk_asst("live-300-asst", 300, "Brand new response not yet flushed");
+        live_asst.timestamp = "2026-12-09T04:36:00Z".to_string();
+        let mut prev_user = mk_user("step-299-user", 299, "Ask something new");
+        prev_user.timestamp = "2026-12-09T04:35:50Z".to_string();
+
+        let mut live_items = vec![live_asst];
+        let disk_items = vec![prev_user];
+
+        prune_reconciled_live_items(&mut live_items, &disk_items, false);
+        assert_eq!(
+            live_items.len(),
+            1,
+            "unpersisted live reply must remain visible"
+        );
     }
 }

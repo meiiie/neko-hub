@@ -284,18 +284,12 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">
-        <svg width="24" height="24" viewBox="0 0 256 256" fill="none" aria-hidden="true">
-          <path fill="var(--neko-tail-back)" d="M28 148C20 104 43 70 82 57c38-13 91-10 125 16 28 22 37 60 25 94-14 42-53 62-105 61-54-1-91-30-99-80Z"/>
-          <path fill="#F5F0E6" d="M61 133c-7-22-6-53 1-77 5-18 18-25 34-15 21-11 49-14 76-8 10-18 28-18 37 1 10 21 12 52 4 78-8 26-36 42-72 43-36 1-70-7-80-22Z"/>
-          <path fill="var(--neko-tail-front)" d="M31 136c31 23 72 38 117 41 33 2 61-7 84-29 3 24-7 47-29 62-23 16-59 22-100 16-43-6-71-31-77-63-2-10 0-19 5-27Z"/>
-          <ellipse cx="111" cy="103" rx="10" ry="15" fill="#2A2928"/>
-          <ellipse cx="157" cy="100" rx="10" ry="15" fill="#2A2928"/>
-        </svg>
+        <img src="/neko-peek.png" width="26" height="26" alt="" style="object-fit:contain;" />
         <span>NekoHub</span>
       </a>
       <div class="nav-actions">
         <button type="button" class="ghost-btn" id="themeBtn">Dark</button>
-        <a class="ghost-btn" href="/">Open web app ↗</a>
+        <a class="ghost-btn" href="/app">Open Cloud Portal ↗</a>
       </div>
     </div>
   </header>
@@ -317,7 +311,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel active" data-panel="windows">
       <div class="app-head">
         <h2>NekoHub App</h2>
-        <span class="ver-badge">v2.15.1</span>
+        <span class="ver-badge">v2.16.0</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/setup">Download for Windows (x64)</a>
@@ -339,7 +333,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="macos">
       <div class="app-head">
         <h2>NekoHub for macOS</h2>
-        <span class="ver-badge">v2.15.1</span>
+        <span class="ver-badge">v2.16.0</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/macos">Download for Apple Silicon</a>
@@ -359,7 +353,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="linux">
       <div class="app-head">
         <h2>NekoHub for Linux</h2>
-        <span class="ver-badge">v2.15.1</span>
+        <span class="ver-badge">v2.16.0</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/linux">Download for Linux (x64)</a>
@@ -379,11 +373,11 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="ios">
       <div class="app-head">
         <h2>NekoHub for iPhone</h2>
-        <span class="ver-badge">v2.15.1</span>
+        <span class="ver-badge">v2.16.0</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/ios">Download iOS Package (.ipa)</a>
-        <a class="btn-secondary" href="/">Open Web App (PWA)</a>
+        <a class="btn-secondary" href="/app">Open Web App (PWA)</a>
       </div>
       <p class="req-title">Minimum Requirements</p>
       <p class="req-desc">iOS 17 or later · Install directly from your PC via USB inside NekoHub Settings</p>
@@ -399,8 +393,10 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
         panels.forEach(s => s.classList.toggle('active', s.dataset.panel === os));
       }
       pills.forEach(p => p.addEventListener('click', () => selectOs(p.dataset.os)));
+      const hashOs = (location.hash || '').replace('#', '').toLowerCase();
       const ua = navigator.userAgent || '';
-      if (/iPhone|iPad|iPod/i.test(ua)) selectOs('ios');
+      if (['windows', 'macos', 'linux', 'ios'].includes(hashOs)) selectOs(hashOs);
+      else if (/iPhone|iPad|iPod/i.test(ua)) selectOs('ios');
       else if (/Macintosh|Mac OS X/i.test(ua)) selectOs('macos');
       else if (/Linux/i.test(ua) && !/Android/i.test(ua)) selectOs('linux');
       else selectOs('windows');

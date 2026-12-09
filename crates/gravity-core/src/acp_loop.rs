@@ -974,6 +974,10 @@ impl HubRuntime {
             }
             match result {
                 Ok((stop_reason, usage)) => {
+                    // Hydrate persisted Vault transcript BEFORE materializing live ACP buffers so
+                    // multi-step turns already flushed to disk never produce duplicate `live-*` copies.
+                    rt.hydrate_disk_cache_if_grown(&sid).await;
+
                     let final_items = {
                         let mut live_map = rt.live.write().await;
                         let state = live_map.entry(sid.clone()).or_default();
@@ -990,15 +994,14 @@ impl HubRuntime {
                                     text: std::mem::take(&mut state.stream_thought_buf),
                                 },
                             };
-                            let already_on_disk = state.cached_disk_items.iter().any(|di| {
-                                crate::sync::timeline_items_represent_same_event(&item, di)
-                            });
+                            let already_on_disk = crate::sync::live_item_covered_by_disk(
+                                &item,
+                                &state.cached_disk_items,
+                            );
                             if !already_on_disk {
                                 state.live_items.push(item.clone());
+                                produced.push(item);
                             }
-                            // Always emit to connected clients because `handle_transcript_delta`
-                            // suppresses `TimelineAppended` while `in_flight_acp_turn == true`.
-                            produced.push(item);
                         }
                         if !state.stream_text_buf.trim().is_empty() {
                             let step = state.next_step_index;
@@ -1019,14 +1022,20 @@ impl HubRuntime {
                                     usage: usage.clone(),
                                 },
                             };
-                            let already_on_disk = state.cached_disk_items.iter().any(|di| {
-                                crate::sync::timeline_items_represent_same_event(&item, di)
-                            });
+                            let already_on_disk = crate::sync::live_item_covered_by_disk(
+                                &item,
+                                &state.cached_disk_items,
+                            );
                             if !already_on_disk {
                                 state.live_items.push(item.clone());
+                                produced.push(item);
                             }
-                            produced.push(item);
                         }
+                        crate::sync::prune_reconciled_live_items(
+                            &mut state.live_items,
+                            &state.cached_disk_items,
+                            false,
+                        );
                         produced
                     };
 

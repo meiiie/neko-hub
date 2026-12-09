@@ -577,13 +577,39 @@ export function useHubRealtime({
             case 'approval_resolved':
               setApprovals((prev) => prev.filter((a) => a.requestId !== payload.request_id));
               break;
-            case 'turn_finished':
+            case 'turn_finished': {
               setSending(false);
               finishTurnStream();
+              const finishedSid = event.sessionId ?? activeIdRef.current;
+              if (finishedSid && finishedSid === activeIdRef.current) {
+                const cachedEntry = getCached(finishedSid);
+                api
+                  .getSession(finishedSid, cachedEntry?.etag ?? null)
+                  .then((res) => {
+                    if (res.notModified || activeIdRef.current !== finishedSid) return;
+                    storeCached(res.detail, res.etag);
+                    setDetail((cur) =>
+                      cur
+                        ? {
+                            ...res.detail,
+                            configOptions: res.detail.configOptions.length
+                              ? res.detail.configOptions
+                              : cur.configOptions,
+                          }
+                        : res.detail
+                    );
+                    setApprovals(res.detail.pendingApprovals ?? []);
+                    if (res.detail.latestSeq > lastSeqRef.current) {
+                      lastSeqRef.current = res.detail.latestSeq;
+                    }
+                  })
+                  .catch(() => undefined);
+              }
               if (soundEnabledRef.current) playSoftChime();
               triggerNativeHaptic('success');
               sendNativeNotification('Antigravity đã hoàn tất', 'Lượt xử lý hiện tại đã xong.');
               break;
+            }
             case 'error':
               setSending(false);
               showToast(payload.message);

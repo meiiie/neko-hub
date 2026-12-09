@@ -2,6 +2,8 @@ import { AccountsDO } from './accounts_do';
 import { base64ToBytes, bytesToBase64 } from './crypto';
 import { DeviceRelayDO } from './device_relay_do';
 import { renderDownloadHtml } from './download_html';
+import { renderLandingHtml } from './landing_html';
+import { NEKO_PEEK_PNG_BASE64 } from './neko_peek_asset';
 import { renderPortalHtml } from './portal_html';
 
 export { AccountsDO, DeviceRelayDO };
@@ -390,8 +392,21 @@ export default {
       return Response.redirect(`${RELEASE_BASE}/NekoHub-unsigned.ipa`, 302);
     }
 
-    // Portal UI (Home, Download, & Device Code Approval shortcut)
-    if (isReadMethod && (path === '/' || path === '/pair' || path === '/download')) {
+    if (isReadMethod && path === '/neko-peek.png') {
+      return new Response(isHead ? null : base64ToBytes(NEKO_PEEK_PNG_BASE64), {
+        headers: {
+          'content-type': 'image/png',
+          'cache-control': 'public, max-age=31536000, immutable',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
+
+    // Public Web (Landing `/`, Download `/download`, Cloud Portal `/app` | `/login` | `/pair`)
+    if (
+      isReadMethod &&
+      (path === '/' || path === '/download' || path === '/app' || path === '/login' || path === '/pair')
+    ) {
       const code = url.searchParams.get('code') ?? '';
       const nonceBytes = new Uint8Array(16);
       crypto.getRandomValues(nonceBytes);
@@ -404,9 +419,11 @@ export default {
         "form-action 'self'",
       ].join('; ');
       const html =
-        path === '/download'
-          ? renderDownloadHtml(url.origin, nonce)
-          : renderPortalHtml(url.origin, code, nonce);
+        path === '/'
+          ? renderLandingHtml(url.origin, nonce)
+          : path === '/download'
+            ? renderDownloadHtml(url.origin, nonce)
+            : renderPortalHtml(url.origin, code, nonce);
       return new Response(isHead ? null : html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',
@@ -654,7 +671,7 @@ export default {
         if (subPath.startsWith('/api/')) {
           return Response.json({ error: 'unauthorized' }, { status: 401 });
         }
-        return Response.redirect(`${url.origin}/`, 302);
+        return Response.redirect(`${url.origin}/app`, 302);
       }
 
       const owned = await accounts.verifyDeviceOwner(user.id, deviceId);

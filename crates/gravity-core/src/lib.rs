@@ -1091,15 +1091,11 @@ impl HubRuntime {
                 let entry = live_map.entry(session_id.to_string()).or_default();
                 if !items.is_empty() || !entry.disk_cache_loaded {
                     entry.cached_disk_items = items;
-                    entry.cached_disk_items.iter().for_each(|di| {
-                        if let Some(pos) = entry
-                            .live_items
-                            .iter()
-                            .position(|li| sync::timeline_items_represent_same_event(li, di))
-                        {
-                            entry.live_items.remove(pos);
-                        }
-                    });
+                    sync::prune_reconciled_live_items(
+                        &mut entry.live_items,
+                        &entry.cached_disk_items,
+                        entry.in_flight_acp_turn,
+                    );
                     entry.next_step_index = entry
                         .cached_disk_items
                         .last()
@@ -1156,15 +1152,11 @@ impl HubRuntime {
                     entry.bg_tracker.apply_delta(&chunk.stats.bg_delta);
                 }
             }
-            entry.cached_disk_items.iter().for_each(|di| {
-                if let Some(pos) = entry
-                    .live_items
-                    .iter()
-                    .position(|li| sync::timeline_items_represent_same_event(li, di))
-                {
-                    entry.live_items.remove(pos);
-                }
-            });
+            sync::prune_reconciled_live_items(
+                &mut entry.live_items,
+                &entry.cached_disk_items,
+                entry.in_flight_acp_turn,
+            );
             if !entry.in_flight_acp_turn
                 && let Some(latest_ts) = entry
                     .cached_disk_items
@@ -1243,10 +1235,7 @@ impl HubRuntime {
                 items.clone_from(&entry.live_items);
             } else if !entry.live_items.is_empty() {
                 for li in &entry.live_items {
-                    if !items
-                        .iter()
-                        .any(|di| sync::timeline_items_represent_same_event(li, di))
-                    {
+                    if !sync::live_item_covered_by_disk(li, &items) {
                         items.push(li.clone());
                     }
                 }
