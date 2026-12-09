@@ -1,6 +1,7 @@
 import { AccountsDO } from './accounts_do';
 import { base64ToBytes, bytesToBase64 } from './crypto';
 import { DeviceRelayDO } from './device_relay_do';
+import { renderDocsHtml } from './docs_html';
 import { renderDownloadHtml } from './download_html';
 import { renderLandingHtml } from './landing_html';
 import { NEKO_PEEK_PNG_BASE64 } from './neko_peek_asset';
@@ -402,10 +403,17 @@ export default {
       });
     }
 
-    // Public Web (Landing `/`, Download `/download`, Cloud Portal `/app` | `/login` | `/pair`)
+    // Public Web (Landing `/`, Download `/download`, Docs `/docs` | `/guide` | `/blog`, Cloud Portal `/app` | `/login` | `/pair`)
     if (
       isReadMethod &&
-      (path === '/' || path === '/download' || path === '/app' || path === '/login' || path === '/pair')
+      (path === '/' ||
+        path === '/download' ||
+        path === '/docs' ||
+        path === '/guide' ||
+        path === '/blog' ||
+        path === '/app' ||
+        path === '/login' ||
+        path === '/pair')
     ) {
       const code = url.searchParams.get('code') ?? '';
       const nonceBytes = new Uint8Array(16);
@@ -423,7 +431,9 @@ export default {
           ? renderLandingHtml(url.origin, nonce)
           : path === '/download'
             ? renderDownloadHtml(url.origin, nonce)
-            : renderPortalHtml(url.origin, code, nonce);
+            : path === '/docs' || path === '/guide' || path === '/blog'
+              ? renderDocsHtml(url.origin, nonce)
+              : renderPortalHtml(url.origin, code, nonce);
       return new Response(isHead ? null : html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',

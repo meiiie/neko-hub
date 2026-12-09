@@ -1329,15 +1329,15 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         <div class="footer-col">
           <h3>Tài nguyên</h3>
           <ul>
-            <li><a href="/download">Tài liệu</a></li>
-            <li><a href="/download">Hướng dẫn</a></li>
+            <li><a href="/docs">Tài liệu</a></li>
+            <li><a href="/docs#install">Hướng dẫn</a></li>
             <li><a href="https://github.com/meiiie/neko-hub" target="_blank" rel="noopener">Cộng đồng</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h3>Neko Core</h3>
           <ul>
-            <li><a href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noopener">Blog</a></li>
+            <li><a href="/docs#blog">Blog</a></li>
             <li><a href="/app">Liên hệ</a></li>
           </ul>
         </div>

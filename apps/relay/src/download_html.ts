@@ -1,426 +1,613 @@
+import {
+  NEKO_RELEASE_VERSION,
+  SHARED_CHROME_CSS,
+  SHARED_FONT_LINKS,
+  renderSiteFooter,
+  renderSiteHeader,
+} from './shared_chrome';
+
 /**
- * Antigravity-inspired ultra-clean editorial Download page (`/download`).
- * - Pure Paper Light default (with Obsidian Dark & VI/EN toggles)
- * - Auto-detected platform selector pills: Windows | macOS | Linux | iPhone
- * - Single primary high-contrast CTA for zero-checkbox silent install (`NekoHubSetup.exe`)
- * - Zero walls of terminal commands — CLI one-liner tucked cleanly inside `<details>`
+ * Cohesive NekoHub Download Studio (`/download`) matching our locked Concept 3 Paper Light system
+ * and `download_page_concept` layout:
+ * - Unified 72px header + 1080px Swiss rail + Inter typography
+ * - Auto-detected capsule OS pills (`Windows | macOS | Linux | iPhone`)
+ * - 2-column #F9F9FB feature card with live miniature `NekoHubSetup.exe` GDI+ preview
+ * - Collapsible CLI 1-liner (`<details>`) + 3 numbered 15-second setup step cards
+ * - Shared sunlit `#F4F3EF` carved letterpress `NekoHub` footer
  */
 export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
 
   return `<!doctype html>
-<html lang="vi" data-theme="light">
+<html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="color-scheme" content="light dark" />
-  <title>Download NekoHub</title>
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Tải xuống NekoHub ${NEKO_RELEASE_VERSION} cho Windows, macOS, Linux và iPhone. Cài ẩn 1 chạm không cần dòng lệnh." />
+  <title>Tải xuống NekoHub — ${NEKO_RELEASE_VERSION}</title>
+  ${SHARED_FONT_LINKS}
   <style>
-    :root,
-    :root[data-theme="light"] {
-      color-scheme: light;
-      --bg: #ffffff;
-      --surface: #f7f7f8;
-      --surface-hover: #efeff2;
-      --border: rgba(17, 24, 39, 0.11);
-      --border-strong: rgba(17, 24, 39, 0.22);
-      --ink: #111114;
-      --ink-2: #4b5563;
-      --muted: #6b7280;
-      --cta: #141418;
-      --cta-hover: #27272e;
-      --cta-ink: #ffffff;
-      --pill-bg: #eef4ff;
-      --pill-ink: #2563eb;
-      --code-bg: #f4f5f7;
-      --neko-tail-back: #2a2928;
-      --neko-tail-front: #454241;
+    ${SHARED_CHROME_CSS}
+
+    .dl-main {
+      padding: clamp(44px, 5vw, 68px) 0 clamp(60px, 7vw, 88px);
     }
-    :root[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #0f0f12;
-      --surface: #17171c;
-      --surface-hover: #202028;
-      --border: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --ink: #f4f4f6;
-      --ink-2: #c4c4d0;
-      --muted: #8f8fa0;
-      --cta: #f4f4f6;
-      --cta-hover: #e2e2eb;
-      --cta-ink: #0f0f12;
-      --pill-bg: rgba(96, 165, 250, 0.14);
-      --pill-ink: #60a5fa;
-      --code-bg: #141419;
-      --neko-tail-back: #666363;
-      --neko-tail-front: #858080;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    a { color: inherit; text-decoration: none; }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 14px 24px;
+
+    .dl-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
     }
-    .brand {
+    .dl-title-group {
       display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .ghost-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 140ms ease, border-color 140ms ease;
-    }
-    .ghost-btn:hover { background: var(--surface); border-color: var(--border-strong); }
-    .main {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 64px 24px 96px;
-    }
-    .hero-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 20px;
-      margin-bottom: 36px;
-    }
-    .hero-title {
-      margin: 0;
-      font-size: clamp(38px, 6vw, 56px);
-      font-weight: 500;
-      letter-spacing: -0.035em;
-      line-height: 1.06;
-    }
-    .caret {
-      display: inline-block;
-      width: 3px;
-      height: 0.86em;
-      margin-left: 4px;
-      vertical-align: -0.08em;
-      border-radius: 3px;
-      background: linear-gradient(180deg, #3b82f6 0%, #34d399 52%, #f59e0b 100%);
-    }
-    .os-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 48px;
-    }
-    .os-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink-2);
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 150ms ease;
-    }
-    .os-pill:hover { background: var(--surface); color: var(--ink); }
-    .os-pill[aria-selected="true"] {
-      background: var(--cta);
-      color: var(--cta-ink);
-      border-color: var(--cta);
-    }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .app-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 22px;
-    }
-    .app-head h2 {
-      margin: 0;
-      font-size: 26px;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-    }
-    .ver-badge {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      color: var(--pill-ink);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .cta-row {
-      display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
     }
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 46px;
-      padding: 0 26px;
-      border-radius: 999px;
-      background: var(--cta);
-      color: var(--cta-ink);
-      font-size: 14.5px;
-      font-weight: 500;
-      transition: background 140ms ease, transform 140ms ease;
-    }
-    .btn-primary:hover { background: var(--cta-hover); }
-    .btn-primary:active { transform: scale(0.985); }
-    .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 46px;
-      padding: 0 22px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 500;
-      transition: background 140ms ease, border-color 140ms ease;
-    }
-    .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border-strong); }
-    .req-title {
-      margin: 0 0 4px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .req-desc {
+    .dl-title-group h1 {
       margin: 0;
-      font-size: 13px;
-      color: var(--muted);
+      font-size: clamp(2rem, 3.8vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      color: #111114;
     }
-    details.cli-box {
-      margin-top: 28px;
-      max-width: 620px;
-      border-top: 1px solid var(--border);
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .prev-rel-btn {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    /* Full-capsule platform switcher pills */
+    .os-pills {
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .os-pill {
+      height: 38px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: #ffffff;
+      color: #383842;
+      font-size: 13.5px;
+      font-weight: 550;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .os-pill:hover { border-color: #cfd2dc; color: #111114; }
+    .os-pill[aria-selected="true"] {
+      background: var(--cta);
+      border-color: var(--cta);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Main 2-column download showcase card */
+    .dl-panel { display: none; margin-top: 22px; }
+    .dl-panel.active { display: block; }
+
+    .dl-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: clamp(24px, 3vw, 36px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      align-items: center;
+      gap: clamp(24px, 3.6vw, 44px);
+    }
+    .dl-card h2 {
+      margin: 0;
+      font-size: clamp(20px, 2vw, 24px);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      color: #111114;
+    }
+    .dl-card-sub {
+      margin: 7px 0 0;
+      font-size: 14.5px;
+      color: #656774;
+      line-height: 1.55;
+      max-width: 520px;
+    }
+    .dl-cta-row {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-dl {
+      height: 42px;
+      padding: 0 20px;
+      font-size: 13.5px;
+    }
+    .dl-meta {
+      margin-top: 16px;
+      font-size: 12.5px;
+      color: #828492;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Collapsible CLI Accordion */
+    details.cli-acc {
+      margin-top: 22px;
       padding-top: 16px;
+      border-top: 1px solid #e7e8ee;
     }
-    details.cli-box summary {
-      cursor: pointer;
+    details.cli-acc summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font-size: 13px;
-      font-weight: 500;
-      color: var(--muted);
+      font-weight: 550;
+      color: #4b4d5a;
+      cursor: pointer;
       list-style: none;
     }
-    details.cli-box summary:hover { color: var(--ink); }
+    details.cli-acc summary::-webkit-details-marker { display: none; }
+    details.cli-acc summary:hover { color: #111114; }
+    .cli-chevron {
+      transition: transform 150ms var(--ease);
+      color: #7c7e8c;
+    }
+    details.cli-acc[open] .cli-chevron { transform: rotate(90deg); }
+
     .code-row {
-      margin-top: 10px;
+      margin-top: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--code-bg);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 10px 12px 10px 14px;
+      border-radius: 9px;
+      border: 1px solid #e4e6ec;
+      background: #ffffff;
       font-size: 12.5px;
+      color: #18181b;
       overflow-x: auto;
     }
+    .code-row code { white-space: nowrap; }
     .copy-btn {
       flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 5px 10px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid #e0e2e9;
+      background: #f9f9fb;
+      color: #27272a;
       font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
+      font-weight: 550;
+      transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+    }
+    .copy-btn:hover { background: #efeff4; border-color: #cfd2dc; }
+
+    /* Right column visual preview cards */
+    .preview-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .mini-setup-lg {
+      width: 100%;
+      max-width: 344px;
+      background: #ffffff;
+      border: 1px solid #e3e5ec;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow:
+        0 18px 42px -14px rgba(17, 24, 39, 0.12),
+        0 3px 10px rgba(17, 24, 39, 0.04);
+    }
+    .mini-setup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #fafbfc;
+      border-bottom: 1px solid #eff0f4;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4b5563;
+    }
+    .mini-setup-body {
+      padding: 20px 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .mini-setup-info { flex: 1; min-width: 0; }
+    .mini-setup-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 650;
+      color: #111114;
+      margin-bottom: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-setup-top span:last-child { color: #717380; font-weight: 500; }
+    .mini-track { height: 6px; border-radius: 999px; background: #e8eaef; overflow: hidden; }
+    .mini-fill {
+      height: 100%;
+      width: 84%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+      transition: width 600ms var(--ease);
+    }
+
+    .mini-term {
+      width: 100%;
+      max-width: 356px;
+      background: #14151a;
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px -14px rgba(17, 24, 39, 0.22);
+    }
+    .mini-term-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .mini-term-bar span.d { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.2); }
+    .mini-term-body {
+      padding: 14px 16px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11.5px;
+      line-height: 1.7;
+    }
+    .mini-term-ok { color: #34d399; }
+    .mini-term-dim { color: #8f92a3; }
+
+    /* 3 Numbered Onboarding Step Cards */
+    .steps-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .step-tile {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .step-num {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      color: #8b8d9a;
+    }
+    .step-tile strong {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #111114;
+    }
+    .step-tile span {
+      font-size: 13px;
+      color: #70727e;
+    }
+
+    @media (max-width: 860px) {
+      .dl-card { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <img src="/neko-peek.png" width="26" height="26" alt="" style="object-fit:contain;" />
-        <span>NekoHub</span>
-      </a>
-      <div class="nav-actions">
-        <button type="button" class="ghost-btn" id="themeBtn">Dark</button>
-        <a class="ghost-btn" href="/app">Open Cloud Portal ↗</a>
+  ${renderSiteHeader('download', { label: 'Mở cổng Cloud', href: '/app', variant: 'primary' })}
+
+  <main class="dl-main">
+    <div class="rail">
+      <div class="dl-head">
+        <div class="dl-title-group">
+          <h1>Tải xuống NekoHub</h1>
+          <span class="ver-pill">${NEKO_RELEASE_VERSION}</span>
+        </div>
+        <a class="btn btn-secondary prev-rel-btn" href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noopener">
+          Xem bản phát hành cũ
+        </a>
+      </div>
+
+      <div class="os-pills" role="tablist" aria-label="Chọn hệ điều hành">
+        <button type="button" role="tab" class="os-pill" data-os="windows" aria-selected="true">Windows</button>
+        <button type="button" role="tab" class="os-pill" data-os="macos" aria-selected="false">macOS</button>
+        <button type="button" role="tab" class="os-pill" data-os="linux" aria-selected="false">Linux</button>
+        <button type="button" role="tab" class="os-pill" data-os="ios" aria-selected="false">iPhone</button>
+      </div>
+
+      <!-- Windows -->
+      <section class="dl-panel active" data-panel="windows">
+        <div class="dl-card">
+          <div>
+            <h2>NekoHub cho Windows</h2>
+            <p class="dl-card-sub">
+              Trình cài đặt ẩn 1 chạm — tự cấu hình dịch vụ nền Windows, tự khởi chạy khi mở máy và mở ngay giao diện ghép nối.
+            </p>
+            <div class="dl-cta-row">
+              <a class="btn btn-primary btn-dl" href="/dl/setup">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.5 10.8 4.4v7.2H3V5.5Zm8.9-1.25L21 3v8.6h-9.1V4.25ZM3 12.6h7.8v7.1L3 18.6v-6Zm8.9 0H21V21l-9.1-1.3V12.6Z"/>
+                </svg>
+                <span>Tải NekoHubSetup.exe (x64)</span>
+              </a>
+              <a class="btn btn-secondary btn-dl" href="/dl/windows">Tệp thực thi độc lập (.exe)</a>
+            </div>
+            <div class="dl-meta">Windows 10/11 (64-bit) · 333 KB · Tự động khởi chạy nền</div>
+
+            <details class="cli-acc">
+              <summary>
+                <svg class="cli-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                <span>Cài qua dòng lệnh (PowerShell)</span>
+              </summary>
+              <div class="code-row">
+                <code id="cmd-win">irm ${safeOrigin}/install.ps1 | iex</code>
+                <button type="button" class="copy-btn" data-copy="cmd-win">Sao chép</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="preview-stage">
+            <div class="mini-setup-lg" aria-label="Minh họa trình cài đặt NekoHubSetup.exe">
+              <div class="mini-setup-head">
+                <span>NekoHubSetup.exe</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </div>
+              <div class="mini-setup-body">
+                <img src="/neko-peek.png" width="46" height="46" alt="" />
+                <div class="mini-setup-info">
+                  <div class="mini-setup-top">
+                    <span id="setupStageLbl">Đang cài đặt NekoHub...</span>
+                    <span id="setupStagePct">84%</span>
+                  </div>
+                  <div class="mini-track">
+                    <div class="mini-fill" id="setupStageFill"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- macOS -->
+      <section class="dl-panel" data-panel="macos">
+        <div class="dl-card">
+          <div>
+            <h2>NekoHub cho macOS</h2>
+            <p class="dl-card-sub">
+              Nhị phân gốc tối ưu cho Apple Silicon (M1–M4), tự đăng ký LaunchAgent chạy nền và gỡ cảnh báo quarantine sạch sẽ.
+            </p>
+            <div class="dl-cta-row">
+              <a class="btn btn-primary btn-dl" href="/dl/macos">Tải cho Apple Silicon (ARM64)</a>
+              <a class="btn btn-secondary btn-dl" href="/docs#install">Xem hướng dẫn macOS</a>
+            </div>
+            <div class="dl-meta">macOS 13 Ventura trở lên · Apple Silicon · Tự chạy LaunchAgent</div>
+
+            <details class="cli-acc" open>
+              <summary>
+                <svg class="cli-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                <span>Cài nhanh 1 dòng qua Terminal</span>
+              </summary>
+              <div class="code-row">
+                <code id="cmd-mac">curl -fsSL ${safeOrigin}/install.sh | sh</code>
+                <button type="button" class="copy-btn" data-copy="cmd-mac">Sao chép</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="preview-stage">
+            <div class="mini-term">
+              <div class="mini-term-bar">
+                <span class="d"></span><span class="d"></span><span class="d"></span>
+                <span style="margin-left:6px;">zsh — macOS</span>
+              </div>
+              <div class="mini-term-body">
+                <div>$ curl -fsSL nekohub.holilihu.online/install.sh | sh</div>
+                <div class="mini-term-dim">[1/4] Downloading nekohub-macos-arm64...</div>
+                <div class="mini-term-dim">[2/4] Registering LaunchAgent...</div>
+                <div class="mini-term-ok">[4/4] NekoHub is LIVE on :7420</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Linux -->
+      <section class="dl-panel" data-panel="linux">
+        <div class="dl-card">
+          <div>
+            <h2>NekoHub cho Linux</h2>
+            <p class="dl-card-sub">
+              Nhị phân độc lập x86_64 không phụ thuộc runtime ngoài, tự cấu hình systemd user service cho máy trạm và server cá nhân.
+            </p>
+            <div class="dl-cta-row">
+              <a class="btn btn-primary btn-dl" href="/dl/linux">Tải cho Linux (x86_64)</a>
+              <a class="btn btn-secondary btn-dl" href="/docs#install">Hướng dẫn systemd</a>
+            </div>
+            <div class="dl-meta">Ubuntu 22.04+, Debian 12+, Fedora 39+, Arch Linux</div>
+
+            <details class="cli-acc" open>
+              <summary>
+                <svg class="cli-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                <span>Cài nhanh 1 dòng qua Shell</span>
+              </summary>
+              <div class="code-row">
+                <code id="cmd-lin">curl -fsSL ${safeOrigin}/install.sh | sh</code>
+                <button type="button" class="copy-btn" data-copy="cmd-lin">Sao chép</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="preview-stage">
+            <div class="mini-term">
+              <div class="mini-term-bar">
+                <span class="d"></span><span class="d"></span><span class="d"></span>
+                <span style="margin-left:6px;">bash — systemd</span>
+              </div>
+              <div class="mini-term-body">
+                <div>$ systemctl --user status nekohub</div>
+                <div class="mini-term-ok">● nekohub.service - active (running)</div>
+                <div class="mini-term-dim">Listening: 127.0.0.1:7420</div>
+                <div class="mini-term-dim">Harnesses: agy · claude · codex</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- iPhone -->
+      <section class="dl-panel" data-panel="ios">
+        <div class="dl-card">
+          <div>
+            <h2>NekoHub cho iPhone</h2>
+            <p class="dl-card-sub">
+              Dùng ngay Web App (PWA) qua Safari không cần cài đặt, hoặc cài ứng dụng gốc <strong>.ipa</strong> trực tiếp qua cáp USB ngay trong mục Cài đặt của NekoHub trên PC.
+            </p>
+            <div class="dl-cta-row">
+              <a class="btn btn-primary btn-dl" href="/app">Mở Web App (Safari PWA)</a>
+              <a class="btn btn-secondary btn-dl" href="/dl/ios">Tải gói iOS (.ipa)</a>
+            </div>
+            <div class="dl-meta">iOS 17 trở lên · Hỗ trợ thông báo duyệt lệnh &amp; đồng bộ trực tiếp</div>
+          </div>
+
+          <div class="preview-stage">
+            <div class="mini-setup-lg">
+              <div class="mini-setup-head">
+                <span>Ghép nối iPhone</span>
+                <span style="color:#059669;">● Sẵn sàng</span>
+              </div>
+              <div class="mini-setup-body">
+                <img src="/neko-peek.png" width="46" height="46" alt="" />
+                <div class="mini-setup-info">
+                  <div class="mini-setup-top">
+                    <span>Cài qua USB hoặc PWA</span>
+                    <span>iOS 17+</span>
+                  </div>
+                  <div style="font-size:12px;color:#6e707c;">
+                    Mở <strong>Cài đặt → Cài App iPhone</strong> trên PC hoặc đăng nhập <strong>/app</strong> trên Safari.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Numbered Step Cards (exact download_page_concept cadence) -->
+      <div class="steps-grid">
+        <div class="step-tile">
+          <span class="step-num">01</span>
+          <strong>Tải NekoHubSetup.exe</strong>
+          <span>Gói cài gọn nhẹ 333 KB, không kèm quảng cáo hay bước cấu hình thừa.</span>
+        </div>
+        <div class="step-tile">
+          <span class="step-num">02</span>
+          <strong>Cài ẩn trong 15 giây</strong>
+          <span>Tự cài đặt, đăng ký chạy nền khi khởi động và bật sẵn cổng cục bộ.</span>
+        </div>
+        <div class="step-tile">
+          <span class="step-num">03</span>
+          <strong>Mở NekoHub &amp; quét QR trên iPhone</strong>
+          <span>Đăng nhập Cloud hoặc quét mã QR cục bộ để điều khiển AI từ mọi nơi.</span>
+        </div>
       </div>
     </div>
-  </header>
-
-  <main class="main">
-    <div class="hero-row">
-      <h1 class="hero-title">Download<br/>NekoHub<span class="caret" aria-hidden="true"></span></h1>
-      <a class="ghost-btn" href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noreferrer">View previous releases</a>
-    </div>
-
-    <div class="os-pills" role="tablist" aria-label="Platforms">
-      <button type="button" role="tab" class="os-pill" data-os="windows" aria-selected="true">Windows</button>
-      <button type="button" role="tab" class="os-pill" data-os="macos" aria-selected="false">macOS</button>
-      <button type="button" role="tab" class="os-pill" data-os="linux" aria-selected="false">Linux</button>
-      <button type="button" role="tab" class="os-pill" data-os="ios" aria-selected="false">iPhone</button>
-    </div>
-
-    <!-- Windows -->
-    <section class="panel active" data-panel="windows">
-      <div class="app-head">
-        <h2>NekoHub App</h2>
-        <span class="ver-badge">v2.16.0</span>
-      </div>
-      <div class="cta-row">
-        <a class="btn-primary" href="/dl/setup">Download for Windows (x64)</a>
-        <a class="btn-secondary" href="/dl/windows">Standalone Binary (.exe)</a>
-      </div>
-      <p class="req-title">Minimum Requirements</p>
-      <p class="req-desc">Windows 10 (64-bit) or later · Silent 1-click installer, auto-starts &amp; opens immediately</p>
-
-      <details class="cli-box">
-        <summary>Prefer PowerShell CLI?</summary>
-        <div class="code-row">
-          <code id="cmd-win">irm ${safeOrigin}/install.ps1 | iex</code>
-          <button type="button" class="copy-btn" data-copy="cmd-win">Copy</button>
-        </div>
-      </details>
-    </section>
-
-    <!-- macOS -->
-    <section class="panel" data-panel="macos">
-      <div class="app-head">
-        <h2>NekoHub for macOS</h2>
-        <span class="ver-badge">v2.16.0</span>
-      </div>
-      <div class="cta-row">
-        <a class="btn-primary" href="/dl/macos">Download for Apple Silicon</a>
-      </div>
-      <p class="req-title">Minimum Requirements</p>
-      <p class="req-desc">macOS 13 Ventura or later (ARM64)</p>
-      <details class="cli-box" open>
-        <summary>1-line Terminal Installer</summary>
-        <div class="code-row">
-          <code id="cmd-mac">curl -fsSL ${safeOrigin}/install.sh | sh</code>
-          <button type="button" class="copy-btn" data-copy="cmd-mac">Copy</button>
-        </div>
-      </details>
-    </section>
-
-    <!-- Linux -->
-    <section class="panel" data-panel="linux">
-      <div class="app-head">
-        <h2>NekoHub for Linux</h2>
-        <span class="ver-badge">v2.16.0</span>
-      </div>
-      <div class="cta-row">
-        <a class="btn-primary" href="/dl/linux">Download for Linux (x64)</a>
-      </div>
-      <p class="req-title">Minimum Requirements</p>
-      <p class="req-desc">Ubuntu 22.04+, Debian 12+, Fedora 39+ (x86_64)</p>
-      <details class="cli-box" open>
-        <summary>1-line Shell Installer</summary>
-        <div class="code-row">
-          <code id="cmd-lin">curl -fsSL ${safeOrigin}/install.sh | sh</code>
-          <button type="button" class="copy-btn" data-copy="cmd-lin">Copy</button>
-        </div>
-      </details>
-    </section>
-
-    <!-- iPhone -->
-    <section class="panel" data-panel="ios">
-      <div class="app-head">
-        <h2>NekoHub for iPhone</h2>
-        <span class="ver-badge">v2.16.0</span>
-      </div>
-      <div class="cta-row">
-        <a class="btn-primary" href="/dl/ios">Download iOS Package (.ipa)</a>
-        <a class="btn-secondary" href="/app">Open Web App (PWA)</a>
-      </div>
-      <p class="req-title">Minimum Requirements</p>
-      <p class="req-desc">iOS 17 or later · Install directly from your PC via USB inside NekoHub Settings</p>
-    </section>
   </main>
+
+  ${renderSiteFooter()}
 
   <script nonce="${safeNonce}">
     (function () {
-      const pills = Array.from(document.querySelectorAll('.os-pill'));
-      const panels = Array.from(document.querySelectorAll('.panel'));
+      var pills = Array.from(document.querySelectorAll('.os-pill'));
+      var panels = Array.from(document.querySelectorAll('.dl-panel'));
+
       function selectOs(os) {
-        pills.forEach(p => p.setAttribute('aria-selected', String(p.dataset.os === os)));
-        panels.forEach(s => s.classList.toggle('active', s.dataset.panel === os));
+        pills.forEach(function (p) {
+          p.setAttribute('aria-selected', String(p.getAttribute('data-os') === os));
+        });
+        panels.forEach(function (s) {
+          s.classList.toggle('active', s.getAttribute('data-panel') === os);
+        });
       }
-      pills.forEach(p => p.addEventListener('click', () => selectOs(p.dataset.os)));
-      const hashOs = (location.hash || '').replace('#', '').toLowerCase();
-      const ua = navigator.userAgent || '';
-      if (['windows', 'macos', 'linux', 'ios'].includes(hashOs)) selectOs(hashOs);
+
+      pills.forEach(function (p) {
+        p.addEventListener('click', function () {
+          var target = p.getAttribute('data-os') || 'windows';
+          selectOs(target);
+          try { history.replaceState(null, '', '#' + target); } catch {}
+        });
+      });
+
+      var hashOs = (location.hash || '').replace('#', '').toLowerCase();
+      var ua = navigator.userAgent || '';
+      if (['windows', 'macos', 'linux', 'ios'].indexOf(hashOs) !== -1) selectOs(hashOs);
       else if (/iPhone|iPad|iPod/i.test(ua)) selectOs('ios');
       else if (/Macintosh|Mac OS X/i.test(ua)) selectOs('macos');
       else if (/Linux/i.test(ua) && !/Android/i.test(ua)) selectOs('linux');
       else selectOs('windows');
 
-      const themeBtn = document.getElementById('themeBtn');
-      themeBtn.addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme') || 'light';
-        const next = cur === 'light' ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', next);
-        themeBtn.textContent = next === 'light' ? 'Dark' : 'Light';
-      });
-
-      document.querySelectorAll('.copy-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const el = document.getElementById(btn.dataset.copy);
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-copy');
+          var el = id ? document.getElementById(id) : null;
           if (!el) return;
-          try {
-            await navigator.clipboard.writeText(el.textContent || '');
-            const prev = btn.textContent;
-            btn.textContent = 'Copied ✓';
-            setTimeout(() => { btn.textContent = prev; }, 1400);
-          } catch {}
+          navigator.clipboard.writeText(el.textContent || '').then(function () {
+            var prev = btn.textContent;
+            btn.textContent = 'Đã chép ✓';
+            setTimeout(function () { btn.textContent = prev; }, 1400);
+          }).catch(function () {});
         });
       });
+
+      // Gentle monotonic stage preview on Windows installer mockup
+      var stages = [
+        { pct: 46, label: 'Đang tải NekoHub...' },
+        { pct: 84, label: 'Đang cài đặt NekoHub...' },
+        { pct: 100, label: 'Đã sẵn sàng' }
+      ];
+      var idx = 1;
+      setInterval(function () {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        idx = (idx + 1) % stages.length;
+        var st = stages[idx];
+        var f = document.getElementById('setupStageFill');
+        var p = document.getElementById('setupStagePct');
+        var l = document.getElementById('setupStageLbl');
+        if (f) f.style.width = st.pct + '%';
+        if (p) p.textContent = st.pct + '%';
+        if (l) l.textContent = st.label;
+      }, 3000);
     })();
   </script>
 </body>
