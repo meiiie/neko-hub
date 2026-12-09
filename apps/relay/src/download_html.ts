@@ -34,6 +34,8 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       --pill-bg: #eef4ff;
       --pill-ink: #2563eb;
       --code-bg: #f4f5f7;
+      --neko-tail-back: #2a2928;
+      --neko-tail-front: #454241;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -51,6 +53,8 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
       --pill-bg: rgba(96, 165, 250, 0.14);
       --pill-ink: #60a5fa;
       --code-bg: #141419;
+      --neko-tail-back: #666363;
+      --neko-tail-front: #858080;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -280,9 +284,10 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">
-        <svg width="22" height="22" viewBox="0 0 256 256" fill="none" aria-hidden="true">
-          <path fill="#666363" d="M28 148C20 104 43 70 82 57c38-13 91-10 125 16 28 22 37 60 25 94-14 42-53 62-105 61-54-1-91-30-99-80Z"/>
+        <svg width="24" height="24" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path fill="var(--neko-tail-back)" d="M28 148C20 104 43 70 82 57c38-13 91-10 125 16 28 22 37 60 25 94-14 42-53 62-105 61-54-1-91-30-99-80Z"/>
           <path fill="#F5F0E6" d="M61 133c-7-22-6-53 1-77 5-18 18-25 34-15 21-11 49-14 76-8 10-18 28-18 37 1 10 21 12 52 4 78-8 26-36 42-72 43-36 1-70-7-80-22Z"/>
+          <path fill="var(--neko-tail-front)" d="M31 136c31 23 72 38 117 41 33 2 61-7 84-29 3 24-7 47-29 62-23 16-59 22-100 16-43-6-71-31-77-63-2-10 0-19 5-27Z"/>
           <ellipse cx="111" cy="103" rx="10" ry="15" fill="#2A2928"/>
           <ellipse cx="157" cy="100" rx="10" ry="15" fill="#2A2928"/>
         </svg>
@@ -312,7 +317,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel active" data-panel="windows">
       <div class="app-head">
         <h2>NekoHub App</h2>
-        <span class="ver-badge">v2.15.0</span>
+        <span class="ver-badge">v2.15.1</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/setup">Download for Windows (x64)</a>
@@ -334,7 +339,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="macos">
       <div class="app-head">
         <h2>NekoHub for macOS</h2>
-        <span class="ver-badge">v2.15.0</span>
+        <span class="ver-badge">v2.15.1</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/macos">Download for Apple Silicon</a>
@@ -354,7 +359,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="linux">
       <div class="app-head">
         <h2>NekoHub for Linux</h2>
-        <span class="ver-badge">v2.15.0</span>
+        <span class="ver-badge">v2.15.1</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/linux">Download for Linux (x64)</a>
@@ -374,7 +379,7 @@ export function renderDownloadHtml(origin: string, scriptNonce = ''): string {
     <section class="panel" data-panel="ios">
       <div class="app-head">
         <h2>NekoHub for iPhone</h2>
-        <span class="ver-badge">v2.15.0</span>
+        <span class="ver-badge">v2.15.1</span>
       </div>
       <div class="cta-row">
         <a class="btn-primary" href="/dl/ios">Download iOS Package (.ipa)</a>

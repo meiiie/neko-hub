@@ -1858,6 +1858,7 @@ export default function App() {
           void handleSaveSettings({ ...settings, theme: next });
         }}
         ctaLabel={m.pairing.startWorkspace}
+        playSplash
         onContinue={() => setShowWelcomeCustomize(false)}
       />
     );

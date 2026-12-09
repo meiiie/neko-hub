@@ -1424,11 +1424,26 @@ textarea:is(:autofill, :-webkit-autofill) {
   contain-intrinsic-size: auto none auto 116px;
 }
 
-/* Devin-inspired calm signature splash entrance */
+/* Devin-inspired 2-phase signature splash choreography (dot -> Neko Peek + NekoHub) */
+@keyframes gh-splash-dot {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes gh-splash-reveal {
   0% {
     opacity: 0;
-    transform: scale(0.84) translateY(4px);
+    transform: scale(0.92) translateY(3px);
   }
   100% {
     opacity: 1;
@@ -1436,12 +1451,33 @@ textarea:is(:autofill, :-webkit-autofill) {
   }
 }
 
+@keyframes gh-wordmark-slide {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.gh-splash-dot {
+  animation: gh-splash-dot 320ms var(--ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
 .gh-splash-reveal {
-  animation: gh-splash-reveal 360ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation: gh-splash-reveal 380ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.gh-wordmark-slide {
+  animation: gh-wordmark-slide 420ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gh-splash-reveal {
+  .gh-splash-dot,
+  .gh-splash-reveal,
+  .gh-wordmark-slide {
     animation: none;
   }
 }

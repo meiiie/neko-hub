@@ -73,8 +73,8 @@ impl SetupArgs {
 pub struct UiProgress {
     pub title: String,
     pub subtitle: String,
-    /// `None` = smooth indeterminate sweep; `Some(0..=100)` = determinate bar.
-    pub percent: Option<u8>,
+    /// `None` = smooth indeterminate glide; `Some(0..=100)` = monotonic determinate target.
+    pub target_percent: Option<u8>,
     pub failed: bool,
     pub finished: bool,
 }
@@ -82,20 +82,25 @@ pub struct UiProgress {
 impl Default for UiProgress {
     fn default() -> Self {
         Self {
-            title: "Đang chuẩn bị cài đặt...".to_string(),
-            subtitle: "NekoHub · Cài đặt tự động".to_string(),
-            percent: None,
+            title: "Đang chờ cài đặt...".to_string(),
+            subtitle: String::new(),
+            target_percent: None,
             failed: false,
             finished: false,
         }
     }
 }
 
+/// Strictly monotonic progress update (never moves backward once determinate).
 fn update_ui(state: &Arc<Mutex<UiProgress>>, title: &str, subtitle: &str, percent: Option<u8>) {
     if let Ok(mut guard) = state.lock() {
         guard.title = title.to_string();
         guard.subtitle = subtitle.to_string();
-        guard.percent = percent;
+        guard.target_percent = match (guard.target_percent, percent) {
+            (Some(prev), Some(next)) => Some(prev.max(next.min(100))),
+            (None, Some(next)) => Some(next.min(100)),
+            (prev, None) => prev,
+        };
         guard.failed = false;
     }
 }
@@ -104,7 +109,7 @@ fn set_error(state: &Arc<Mutex<UiProgress>>, msg: &str) {
     if let Ok(mut guard) = state.lock() {
         guard.title = "Không thể hoàn tất cài đặt".to_string();
         guard.subtitle = msg.to_string();
-        guard.percent = Some(0);
+        guard.target_percent = Some(0);
         guard.failed = true;
     }
 }
@@ -159,38 +164,23 @@ fn find_adjacent_nekohub() -> Option<PathBuf> {
 
 pub fn run_install_pipeline(args: SetupArgs, state: Arc<Mutex<UiProgress>>) {
     if args.preview_only {
+        // One clean, strictly monotonic Chrome-style journey (never jumps backward).
         let stages: &[(&str, &str, Option<u8>, u64)] = &[
-            (
-                "Đang chuẩn bị cài đặt...",
-                "NekoHub · Cài đặt tự động",
-                None,
-                1400,
-            ),
-            (
-                "Đang tải NekoHub...",
-                "Đang tải bản cài đặt mới nhất (35%)",
-                Some(35),
-                1100,
-            ),
-            (
-                "Đang cài đặt NekoHub...",
-                "Đang thiết lập dịch vụ nền & lối tắt (76%)",
-                Some(76),
-                1100,
-            ),
-            (
-                "Đang khởi động NekoHub...",
-                "Đang kết nối máy chủ cục bộ (95%)",
-                Some(95),
-                1100,
-            ),
+            ("Đang chờ cài đặt...", "", None, 1100),
+            ("Đang tải NekoHub...", "", Some(18), 550),
+            ("Đang tải NekoHub...", "", Some(46), 700),
+            ("Đang cài đặt NekoHub...", "", Some(74), 850),
+            ("Đang khởi động NekoHub...", "", Some(92), 750),
+            ("Đã sẵn sàng", "", Some(100), 1200),
         ];
-        loop {
-            for (title, sub, pct, wait_ms) in stages {
-                update_ui(&state, title, sub, *pct);
-                std::thread::sleep(Duration::from_millis(*wait_ms));
-            }
+        for (title, sub, pct, wait_ms) in stages {
+            update_ui(&state, title, sub, *pct);
+            std::thread::sleep(Duration::from_millis(*wait_ms));
         }
+        if let Ok(mut guard) = state.lock() {
+            guard.finished = true;
+        }
+        return;
     }
 
     if let Err(err) = execute_silent_install(&args, &state) {
@@ -199,9 +189,9 @@ pub fn run_install_pipeline(args: SetupArgs, state: Arc<Mutex<UiProgress>>) {
     }
 
     if let Ok(mut guard) = state.lock() {
-        guard.title = "Đã sẵn sàng!".to_string();
-        guard.subtitle = "Đang mở NekoHub...".to_string();
-        guard.percent = Some(100);
+        guard.title = "Đã sẵn sàng".to_string();
+        guard.subtitle = String::new();
+        guard.target_percent = Some(100);
         guard.finished = true;
     }
 }
@@ -221,16 +211,11 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     std::fs::create_dir_all(&log_dir).map_err(|e| format!("Không tạo được thư mục log: {e}"))?;
 
     // Step 1: Gracefully stop existing NekoHub binary so atomic swap never locks
-    update_ui(
-        state,
-        "Đang chuẩn bị cài đặt...",
-        "Kiểm tra phiên bản hiện có...",
-        None,
-    );
+    update_ui(state, "Đang chờ cài đặt...", "", None);
     let _ = run_hidden_ps(
         "Stop-ScheduledTask -TaskName 'NekoHub-Server' -ErrorAction SilentlyContinue; \
          Stop-Process -Name 'nekohub','gravity-hub' -Force -ErrorAction SilentlyContinue; \
-         Start-Sleep -Milliseconds 500",
+         Start-Sleep -Milliseconds 450",
     );
 
     // Step 2: Acquire nekohub.exe (local flag / adjacent bundle / GitHub latest release)
@@ -238,28 +223,70 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     let local_source = args.local_bin.clone().or_else(find_adjacent_nekohub);
 
     if let Some(src) = local_source {
-        update_ui(
-            state,
-            "Đang cài đặt NekoHub...",
-            "Sao chép gói chương trình cục bộ...",
-            Some(45),
-        );
+        update_ui(state, "Đang cài đặt NekoHub...", "", Some(48));
         std::fs::copy(&src, &tmp_exe)
             .map_err(|e| format!("Không sao chép được từ {}: {e}", src.display()))?;
     } else {
-        update_ui(
-            state,
-            "Đang tải NekoHub...",
-            "Đang tải bản phát hành mới nhất từ GitHub...",
-            Some(25),
-        );
+        update_ui(state, "Đang tải NekoHub...", "", Some(14));
+        let prog_file = bin_dir.join("setup.progress");
+        let _ = std::fs::remove_file(&prog_file);
+
+        // Background poller updates UI smoothly as streaming download advances
+        let poller_state = Arc::clone(state);
+        let poller_path = prog_file.clone();
+        let stop_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop_clone = Arc::clone(&stop_flag);
+        let poller = std::thread::spawn(move || {
+            while !stop_clone.load(std::sync::atomic::Ordering::Relaxed) {
+                if let Ok(raw) = std::fs::read_to_string(&poller_path)
+                    && let Ok(dl_pct) = raw.trim().parse::<u8>()
+                {
+                    let mapped = 14 + (u16::from(dl_pct.min(100)) * 46 / 100) as u8;
+                    update_ui(&poller_state, "Đang tải NekoHub...", "", Some(mapped));
+                }
+                std::thread::sleep(Duration::from_millis(120));
+            }
+        });
+
         let dl_script = format!(
-            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             Invoke-WebRequest -Uri '{}' -OutFile '{}' -UseBasicParsing",
-            escape_ps_single(&args.download_url),
-            escape_ps_single(&tmp_exe.to_string_lossy()),
+            r#"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$req = [System.Net.HttpWebRequest]::Create('{url}')
+$req.UserAgent = 'NekoHubSetup/2.15'
+$resp = $req.GetResponse()
+$total = $resp.ContentLength
+$inStream = $resp.GetResponseStream()
+$outStream = [System.IO.File]::Create('{dst}')
+$buf = New-Object byte[] 65536
+$read = 0L
+$lastPct = -1
+try {{
+    while (($n = $inStream.Read($buf, 0, $buf.Length)) -gt 0) {{
+        $outStream.Write($buf, 0, $n)
+        $read += $n
+        if ($total -gt 0) {{
+            $pct = [int](($read * 100L) / $total)
+            if ($pct -ne $lastPct) {{
+                $lastPct = $pct
+                [System.IO.File]::WriteAllText('{prog}', "$pct")
+            }}
+        }}
+    }}
+}} finally {{
+    $outStream.Dispose()
+    $inStream.Dispose()
+    $resp.Dispose()
+}}
+"#,
+            url = escape_ps_single(&args.download_url),
+            dst = escape_ps_single(&tmp_exe.to_string_lossy()),
+            prog = escape_ps_single(&prog_file.to_string_lossy()),
         );
-        run_hidden_ps(&dl_script)?;
+        let dl_res = run_hidden_ps(&dl_script);
+        stop_flag.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _ = poller.join();
+        let _ = std::fs::remove_file(&prog_file);
+        dl_res?;
     }
 
     let size = std::fs::metadata(&tmp_exe).map(|m| m.len()).unwrap_or(0);
@@ -281,12 +308,7 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     if let Some(ref key) = args.setup_key
         && !key.trim().is_empty()
     {
-        update_ui(
-            state,
-            "Đang kết nối NekoHub Cloud...",
-            "Ghép nối tự động máy tính này...",
-            Some(65),
-        );
+        update_ui(state, "Đang kết nối NekoHub Cloud...", "", Some(68));
         let host = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "My-PC".to_string());
         let status = Command::new(&dst_exe)
             .args([
@@ -307,12 +329,7 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     }
 
     // Step 4: Configure User PATH, silent VBS launcher, Scheduled Task & Start Menu shortcut
-    update_ui(
-        state,
-        "Đang cài đặt NekoHub...",
-        "Đăng ký tự khởi động & lối tắt Start Menu...",
-        Some(75),
-    );
+    update_ui(state, "Đang cài đặt NekoHub...", "", Some(78));
     let log_file = log_dir.join("nekohub.log");
     let vbs_cmd = format!(
         "cmd.exe /c \"\"\"\"{}\"\" serve --bind 0.0.0.0:{} >> \"\"{}\"\" 2>&1\"\"\"",
@@ -350,7 +367,7 @@ $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut($lnkPath)
 $sc.TargetPath = 'http://127.0.0.1:{port}/'
 $sc.IconLocation = '{exe},0'
-$sc.Description = 'NekoHub — Local-first AI Workspace'
+$sc.Description = 'NekoHub — by Neko Core'
 $sc.Save()
 "#,
         bin_dir = escape_ps_single(&bin_dir.to_string_lossy()),
@@ -361,12 +378,7 @@ $sc.Save()
     run_hidden_ps(&configure_script)?;
 
     // Step 5: Wait for local server readiness
-    update_ui(
-        state,
-        "Đang khởi động NekoHub...",
-        "Đợi máy chủ cục bộ sẵn sàng...",
-        Some(90),
-    );
+    update_ui(state, "Đang khởi động NekoHub...", "", Some(92));
     let ready_script = format!(
         r#"
 $ok = $false
@@ -424,5 +436,15 @@ mod tests {
             build_launch_url(missing, 7420),
             "http://127.0.0.1:7420/?welcome=1"
         );
+    }
+
+    #[test]
+    fn progress_updates_stay_strictly_monotonic() {
+        let state = Arc::new(Mutex::new(UiProgress::default()));
+        update_ui(&state, "Downloading", "", Some(40));
+        update_ui(&state, "Glitch", "", Some(12));
+        assert_eq!(state.lock().unwrap().target_percent, Some(40));
+        update_ui(&state, "Installing", "", Some(78));
+        assert_eq!(state.lock().unwrap().target_percent, Some(78));
     }
 }
