@@ -572,7 +572,11 @@ pub(crate) async fn api_cloud_start_pair_qr(
         }
     }));
 
-    (StatusCode::OK, Json(json!({ "ok": true, "pairing": session }))).into_response()
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "pairing": session })),
+    )
+        .into_response()
 }
 
 async fn run_single_relay_session(

@@ -149,7 +149,10 @@ impl HubRuntime {
                                 account_id: None,
                                 account_label: None,
                             };
-                            self.sessions.write().await.insert(new_id.clone(), s.clone());
+                            self.sessions
+                                .write()
+                                .await
+                                .insert(new_id.clone(), s.clone());
                             s
                         };
                     summary.status = RunStatus::Running;
@@ -168,7 +171,9 @@ impl HubRuntime {
                     return Ok(summary);
                 }
                 Ok(None) => {
-                    warn!("desktop bridge created conversation without returning ID; falling back to agy acp");
+                    warn!(
+                        "desktop bridge created conversation without returning ID; falling back to agy acp"
+                    );
                 }
                 Err(err) => {
                     warn!("desktop bridge create_conversation fallback to agy acp: {err}");
@@ -1201,7 +1206,9 @@ impl HubRuntime {
             if let Ok(adapter) = self.adapter_for_session(session_id).await {
                 let _ = adapter.cancel_turn(session_id).await;
             } else if !cancelled_any {
-                return Err(CoreError::AdapterUnavailable("adapter not available".into()));
+                return Err(CoreError::AdapterUnavailable(
+                    "adapter not available".into(),
+                ));
             }
         }
 

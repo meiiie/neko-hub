@@ -299,21 +299,25 @@ pub fn parse_transcript_from_offset(
         );
     }
 
-    // Handle final line without trailing newline only during full cold reads (offset == 0).
+    // Handle final line without trailing newline on cold reads (offset == 0) ONLY if it is
+    // already a complete, valid JSON object; never advance `next_offset` past a mid-flush partial line.
     if pos < data.len() && effective_offset == 0 {
         let line_slice = &data[pos..];
-        let consumed = line_slice.len() as u64;
-        process_line_slice(
-            line_slice,
-            consumed,
-            session_id.as_deref(),
-            &mut stats,
-            &mut items,
-            &mut truncated_diff_steps,
-            &mut truncated_user_steps,
-            &mut truncated_assistant_steps,
-            &mut pending_bg,
-        );
+        let trimmed = trim_ascii_whitespace(line_slice);
+        if !trimmed.is_empty() && serde_json::from_slice::<RawTranscriptLine<'_>>(trimmed).is_ok() {
+            let consumed = line_slice.len() as u64;
+            process_line_slice(
+                line_slice,
+                consumed,
+                session_id.as_deref(),
+                &mut stats,
+                &mut items,
+                &mut truncated_diff_steps,
+                &mut truncated_user_steps,
+                &mut truncated_assistant_steps,
+                &mut pending_bg,
+            );
+        }
     }
 
     if (!truncated_diff_steps.is_empty()
@@ -719,9 +723,10 @@ fn convert_record(
             }
             let diff_stats = compute_diff_stats(tc.name.as_ref(), tc.args.as_ref());
             let compact_input = compact_tool_args(tc.name.as_ref(), tc.args);
-            let call_id = tc
-                .id
-                .map_or_else(|| format!("step-{step}-o{line_offset}-tool-{idx}"), Cow::into_owned);
+            let call_id = tc.id.map_or_else(
+                || format!("step-{step}-o{line_offset}-tool-{idx}"),
+                Cow::into_owned,
+            );
             out.push(TimelineItem {
                 id: format!("step-{step}-o{line_offset}-tc-{idx}"),
                 step_index: step,
@@ -844,7 +849,11 @@ fn extract_sidecar_user_prompt(raw: &str) -> Option<String> {
     const MARKER: &str = "sender=system priority=MESSAGE_PRIORITY_HIGH content=";
     let start = raw.find(MARKER)? + MARKER.len();
     let tail = &raw[start..];
-    let body = tail.split("</SYSTEM_MESSAGE>").next().unwrap_or(tail).trim();
+    let body = tail
+        .split("</SYSTEM_MESSAGE>")
+        .next()
+        .unwrap_or(tail)
+        .trim();
     let body = body.strip_prefix("-- ").unwrap_or(body).trim();
     if body.is_empty()
         || body.starts_with("[Notice]")
@@ -1354,5 +1363,66 @@ mod tests {
             4,
             "rolled-back step_index lines must never collide on item.id"
         );
+    }
+
+    #[test]
+    fn differential_incremental_parse_matches_full_parse_across_chunk_sizes() {
+        let full_transcript = concat!(
+            r#"{"step_index":1,"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"2026-12-08T10:00:00Z","content":"<USER_REQUEST>\nKiểm tra tiếng Việt 🚀 và emoji\n</USER_REQUEST>"}"#,
+            "\n",
+            r#"{"step_index":2,"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"2026-12-08T10:00:01Z","thinking":"Phân tích dữ liệu đầu vào 🔍","content":"Đang kiểm tra","tool_calls":[{"id":"tc-1","name":"read_file","args":{"Path":"E:/lab/test.rs"}}]}"#,
+            "\n",
+            r#"{"step_index":3,"source":"MODEL","type":"GENERIC","created_at":"2026-12-08T10:00:02Z","content":"Created At: 2026-12-08\nOK ✅"}"#,
+            "\n",
+            r#"{"step_index":4,"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"2026-12-08T10:00:03Z","content":"Hoàn tất kiểm định toàn bộ hệ thống 🎯"}"#,
+            "\n"
+        );
+
+        let dir = tempfile::tempdir().unwrap();
+        let full_path = dir.path().join("full.jsonl");
+        std::fs::write(&full_path, full_transcript).unwrap();
+        let expected = parse_transcript_from_offset(&full_path, 0).unwrap();
+        assert!(expected.items.len() >= 4);
+
+        let raw_bytes = full_transcript.as_bytes();
+        // Test arbitrary chunk sizes including 1-byte and prime sizes that split mid-UTF-8
+        // characters and mid-JSON objects (differential testing against full parse).
+        for chunk_size in [1usize, 3, 7, 13, 64, 257] {
+            let inc_path = dir.path().join(format!("inc-{chunk_size}.jsonl"));
+            let mut written = Vec::with_capacity(raw_bytes.len());
+            let mut offset = 0u64;
+            let mut collected = Vec::new();
+
+            for slice in raw_bytes.chunks(chunk_size) {
+                written.extend_from_slice(slice);
+                std::fs::write(&inc_path, &written).unwrap();
+                let delta = parse_transcript_from_offset(&inc_path, offset).unwrap();
+                assert!(
+                    delta.stats.next_offset >= offset,
+                    "offset must never move backward (chunk_size={chunk_size})"
+                );
+                offset = delta.stats.next_offset;
+                collected.extend(delta.items);
+            }
+
+            assert_eq!(
+                offset,
+                raw_bytes.len() as u64,
+                "final offset must consume entire file (chunk_size={chunk_size})"
+            );
+            assert_eq!(
+                collected.len(),
+                expected.items.len(),
+                "item count mismatch for chunk_size={chunk_size}"
+            );
+            for (got, want) in collected.iter().zip(expected.items.iter()) {
+                assert_eq!(got.id, want.id, "id mismatch for chunk_size={chunk_size}");
+                assert_eq!(
+                    serde_json::to_value(&got.payload).unwrap(),
+                    serde_json::to_value(&want.payload).unwrap(),
+                    "payload mismatch for chunk_size={chunk_size}"
+                );
+            }
+        }
     }
 }

@@ -44,3 +44,6 @@ base64 = "0.22"
 sha2 = "0.10"
 flate2 = "1.1"
 keyring = { version = "3.6", features = ["windows-native", "apple-native", "sync-secret-service"] }
+
+[dev-dependencies]
+tempfile.workspace = true

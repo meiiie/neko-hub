@@ -29,7 +29,7 @@ function isDynamicImportError(message: string): boolean {
  * Granular React 19 Error Boundary that isolates render failures without crashing GravityHub.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, message: '' };
+  override state: State = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): State {
     const m = getMessages(resolveInitialLocale());
@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
     };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error(
       `[GravityHub ErrorBoundary${this.props.label ? `:${this.props.label}` : ''}]`,
       error,
@@ -54,13 +54,13 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   }
 
-  componentDidUpdate(prevProps: Props): void {
+  override componentDidUpdate(prevProps: Props): void {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false, message: '' });
     }
   }
 
-  render(): ReactNode {
+  override render(): ReactNode {
     if (!this.state.hasError) {
       return this.props.children;
     }

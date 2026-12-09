@@ -889,7 +889,11 @@ impl AgentAdapter for CodexAdapter {
                     extra_env: HashMap::new(),
                 });
             state.cwd = cwd.to_path_buf();
-            (state.model.clone(), state.effort.clone(), state.mode.clone())
+            (
+                state.model.clone(),
+                state.effort.clone(),
+                state.mode.clone(),
+            )
         };
         let models = self.current_models().await;
         Ok(SessionHandleInfo {
@@ -1093,10 +1097,7 @@ fn parse_codex_model_list(val: &Value) -> Vec<AvailableModelInfo> {
             .and_then(Value::as_str)
             .filter(|s| !s.trim().is_empty())
             .unwrap_or(id);
-        let is_default = m
-            .get("isDefault")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
+        let is_default = m.get("isDefault").and_then(Value::as_bool).unwrap_or(false);
         let name = if is_default {
             format!("{display} (Mặc định)")
         } else {
@@ -1168,13 +1169,7 @@ fn spawn_codex_stdout_dispatcher(
 
             // 3. Server notification (deltas, tool calls, token usage, turn completed)
             if has_method {
-                handle_codex_notification(
-                    &val,
-                    &session_by_thread,
-                    &active_turns,
-                    &event_tx,
-                )
-                .await;
+                handle_codex_notification(&val, &session_by_thread, &active_turns, &event_tx).await;
             }
         }
 
@@ -1204,10 +1199,7 @@ async fn handle_codex_server_request(
     let method = val.get("method").and_then(Value::as_str).unwrap_or("");
     let rpc_id = val.get("id").cloned().unwrap_or(Value::Null);
     let params = val.get("params").unwrap_or(&Value::Null);
-    let thread_id = params
-        .get("threadId")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let thread_id = params.get("threadId").and_then(Value::as_str).unwrap_or("");
     let session_id = session_by_thread
         .lock()
         .await
@@ -1330,10 +1322,7 @@ async fn handle_codex_notification(
 ) {
     let method = val.get("method").and_then(Value::as_str).unwrap_or("");
     let params = val.get("params").unwrap_or(&Value::Null);
-    let thread_id = params
-        .get("threadId")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let thread_id = params.get("threadId").and_then(Value::as_str).unwrap_or("");
     let session_id = {
         let map = session_by_thread.lock().await;
         map.get(thread_id).cloned()
@@ -1372,10 +1361,9 @@ async fn handle_codex_notification(
                 && let Some(tool) = map_codex_v2_tool_item(method, item)
             {
                 if let Some(active) = active_turns.lock().await.get_mut(thread_id) {
-                    active.tool_titles.insert(
-                        tool.id.clone(),
-                        (tool.name.clone(), tool.title.clone()),
-                    );
+                    active
+                        .tool_titles
+                        .insert(tool.id.clone(), (tool.name.clone(), tool.title.clone()));
                 }
                 let _ = event_tx
                     .send(AdapterEvent::ToolCallUpdated { session_id, tool })
@@ -1390,18 +1378,12 @@ async fn handle_codex_notification(
                 let (accumulated, tool_name, title) = {
                     let mut turns = active_turns.lock().await;
                     if let Some(active) = turns.get_mut(thread_id) {
-                        let buf = active
-                            .tool_outputs
-                            .entry(item_id.to_string())
-                            .or_default();
+                        let buf = active.tool_outputs.entry(item_id.to_string()).or_default();
                         if buf.len() < 16_384 {
                             buf.push_str(delta);
                         }
-                        let (name, t) = active
-                            .tool_titles
-                            .get(item_id)
-                            .cloned()
-                            .unwrap_or_else(|| {
+                        let (name, t) =
+                            active.tool_titles.get(item_id).cloned().unwrap_or_else(|| {
                                 let default_name = if method.contains("fileChange") {
                                     "edit_file"
                                 } else {
@@ -1582,10 +1564,7 @@ fn map_codex_v2_tool_item(method: &str, item: &Value) -> Option<ToolCallInfo> {
                 kind: Some("mcp".into()),
                 status: Some(status.into()),
                 input: item.get("arguments").cloned(),
-                output: item
-                    .get("result")
-                    .or_else(|| item.get("error"))
-                    .cloned(),
+                output: item.get("result").or_else(|| item.get("error")).cloned(),
                 diff_stats: None,
             })
         }
@@ -1839,7 +1818,13 @@ mod tests {
         .expect("should build command approval");
         assert_eq!(cmd_req.session_id, "sess-1");
         assert_eq!(cmd_req.tool_call_id, "item_1");
-        assert!(cmd_req.command.as_deref().unwrap_or("").contains("rm -rf build"));
+        assert!(
+            cmd_req
+                .command
+                .as_deref()
+                .unwrap_or("")
+                .contains("rm -rf build")
+        );
         assert_eq!(cmd_req.options.len(), 3);
         assert_eq!(map_approval_decision(Some("accept"), false), "accept");
         assert_eq!(
@@ -1862,7 +1847,13 @@ mod tests {
         )
         .expect("should build file change approval");
         assert_eq!(file_req.tool_call_id, "item_2");
-        assert!(file_req.command.as_deref().unwrap_or("").contains("E:/repo/src"));
+        assert!(
+            file_req
+                .command
+                .as_deref()
+                .unwrap_or("")
+                .contains("E:/repo/src")
+        );
     }
 
     #[test]

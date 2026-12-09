@@ -534,7 +534,8 @@ impl AgentAdapter for ClaudeCodeAdapter {
             )));
         };
 
-        let allow = !cancelled && matches!(option_id, Some("allow" | "allow_once" | "allow_always"));
+        let allow =
+            !cancelled && matches!(option_id, Some("allow" | "allow_once" | "allow_always"));
         let response_body = if allow {
             json!({
                 "behavior": "allow",
@@ -672,7 +673,9 @@ async fn handle_claude_control_request(
         ],
         created_at: Utc::now().to_rfc3339(),
     };
-    let _ = event_tx.send(AdapterEvent::ApprovalRequested(approval)).await;
+    let _ = event_tx
+        .send(AdapterEvent::ApprovalRequested(approval))
+        .await;
 }
 
 fn extract_tool_result_text(content: Option<&Value>) -> String {
@@ -809,9 +812,7 @@ async fn parse_claude_stream_event(
                                     name: name.clone(),
                                     title: Some(name),
                                     kind: Some("tool".into()),
-                                    status: Some(
-                                        if is_err { "error" } else { "completed" }.into(),
-                                    ),
+                                    status: Some(if is_err { "error" } else { "completed" }.into()),
                                     input: None,
                                     output: (!out_text.is_empty())
                                         .then_some(Value::String(out_text)),
@@ -900,7 +901,16 @@ mod tests {
             }
         });
         assert!(
-            !parse_claude_stream_event("s1", &tool_use, &tx, &mut names, &mut emitted, &mut usage, &mut err).await
+            !parse_claude_stream_event(
+                "s1",
+                &tool_use,
+                &tx,
+                &mut names,
+                &mut emitted,
+                &mut usage,
+                &mut err
+            )
+            .await
         );
         let tool_res = json!({
             "type": "user",
@@ -914,7 +924,16 @@ mod tests {
             }
         });
         assert!(
-            !parse_claude_stream_event("s1", &tool_res, &tx, &mut names, &mut emitted, &mut usage, &mut err).await
+            !parse_claude_stream_event(
+                "s1",
+                &tool_res,
+                &tx,
+                &mut names,
+                &mut emitted,
+                &mut usage,
+                &mut err
+            )
+            .await
         );
 
         let ev1 = rx.recv().await.unwrap();

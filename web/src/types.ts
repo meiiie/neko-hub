@@ -555,3 +555,17 @@ export interface HubEvent {
   timestamp: string;
   payload: HubEventPayload;
 }
+
+export interface PromptImageAttachment {
+  mimeType: string;
+  dataBase64: string;
+}
+
+export type ClientWsMessage =
+  | { type: 'subscribe'; session_id: string; after_seq?: number }
+  | { type: 'unsubscribe'; session_id: string }
+  | { type: 'send_prompt'; session_id: string; text: string; images?: PromptImageAttachment[] }
+  | { type: 'cancel_turn'; session_id: string }
+  | { type: 'set_config_option'; session_id: string; config_id: string; value: string }
+  | { type: 'respond_approval'; request_id: string; option_id?: string; cancelled?: boolean }
+  | { type: 'ping' };

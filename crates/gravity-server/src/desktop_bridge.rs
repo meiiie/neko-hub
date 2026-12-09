@@ -116,9 +116,7 @@ impl HttpDesktopBridge {
 
     pub async fn status(&self) -> DesktopBridgeStatus {
         let paths = gemini_config_paths();
-        let installed = paths
-            .as_ref()
-            .is_some_and(|p| p.sidecar_manifest.is_file());
+        let installed = paths.as_ref().is_some_and(|p| p.sidecar_manifest.is_file());
         let enabled = paths
             .as_ref()
             .is_some_and(|p| is_sidecar_enabled_in_config(&p.config_json));
@@ -128,8 +126,8 @@ impl HttpDesktopBridge {
         let sidecar_path = paths
             .as_ref()
             .map(|p| p.sidecar_manifest.to_string_lossy().to_string());
-        let shortcut_path = cdp_injector::existing_cdp_shortcut_path()
-            .map(|p| p.to_string_lossy().to_string());
+        let shortcut_path =
+            cdp_injector::existing_cdp_shortcut_path().map(|p| p.to_string_lossy().to_string());
         let cdp_target = cdp_injector::probe_cdp_target(&self.client).await;
         let cdp_ready = cdp_target.is_some();
         let cdp_port = cdp_target.as_ref().map(|t| t.port);
@@ -384,10 +382,7 @@ fn merge_sidecar_into_config(existing: Option<&str>, enable: bool) -> Result<Str
         .map_err(|e| format!("serialize config.json failed: {e}"))
 }
 
-fn merge_hooks_into_json(
-    existing: Option<&str>,
-    hook_cmd: Option<&str>,
-) -> Result<String, String> {
+fn merge_hooks_into_json(existing: Option<&str>, hook_cmd: Option<&str>) -> Result<String, String> {
     let mut root: Value = match existing {
         Some(text) if !text.trim().is_empty() => {
             serde_json::from_str(text).map_err(|e| format!("invalid hooks.json: {e}"))?
@@ -655,7 +650,11 @@ async fn sidecar_health(
     headers: HeaderMap,
 ) -> impl IntoResponse {
     if !check_bearer(&headers, &st.token) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({ "error": "unauthorized" }))).into_response();
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "unauthorized" })),
+        )
+            .into_response();
     }
     Json(BridgeHealthPayload {
         ok: true,
@@ -674,7 +673,11 @@ async fn sidecar_send_message(
     Json(body): Json<SendMessageBody>,
 ) -> impl IntoResponse {
     if !check_bearer(&headers, &st.token) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({ "error": "unauthorized" }))).into_response();
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "unauthorized" })),
+        )
+            .into_response();
     }
     let cid = body.conversation_id.trim();
     let prompt = body.prompt.trim();
@@ -694,7 +697,10 @@ async fn sidecar_send_message(
     };
     // `agentapi send-message <conversation_id> <prompt>` joins all args after `<conversation_id>`
     // verbatim into the message content (do NOT pass `--` or it becomes part of the prompt text).
-    match build_sidecar_command(bin, &["send-message", cid, prompt]).output().await {
+    match build_sidecar_command(bin, &["send-message", cid, prompt])
+        .output()
+        .await
+    {
         Ok(out) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
             Json(json!({ "ok": true, "stdout": stdout })).into_response()
@@ -723,7 +729,11 @@ async fn sidecar_new_conversation(
     Json(body): Json<NewConversationBody>,
 ) -> impl IntoResponse {
     if !check_bearer(&headers, &st.token) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({ "error": "unauthorized" }))).into_response();
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "unauthorized" })),
+        )
+            .into_response();
     }
     let prompt = body.prompt.trim();
     if prompt.is_empty() {
@@ -883,13 +893,11 @@ pub async fn run_hook_nudge(data_root: &Path) {
     let mut stdin = std::io::stdin().take(65_536);
     let _ = stdin.read_to_string(&mut raw);
 
-    let conversation_id = serde_json::from_str::<Value>(&raw)
-        .ok()
-        .and_then(|v| {
-            v.get("conversationId")
-                .and_then(Value::as_str)
-                .map(ToString::to_string)
-        });
+    let conversation_id = serde_json::from_str::<Value>(&raw).ok().and_then(|v| {
+        v.get("conversationId")
+            .and_then(Value::as_str)
+            .map(ToString::to_string)
+    });
 
     let token = std::env::var("GRAVITY_HUB_TOKEN")
         .ok()
@@ -903,9 +911,12 @@ pub async fn run_hook_nudge(data_root: &Path) {
         return;
     };
 
-    let base_url = std::env::var("GRAVITY_HUB_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:7420".to_string());
-    let url = format!("{}/api/desktop-bridge/nudge", base_url.trim_end_matches('/'));
+    let base_url =
+        std::env::var("GRAVITY_HUB_URL").unwrap_or_else(|_| "http://127.0.0.1:7420".to_string());
+    let url = format!(
+        "{}/api/desktop-bridge/nudge",
+        base_url.trim_end_matches('/')
+    );
 
     let Ok(client) = reqwest::Client::builder()
         .no_proxy()
@@ -1037,15 +1048,15 @@ mod tests {
         }"#;
         let enabled = merge_sidecar_into_config(Some(existing), true).unwrap();
         let parsed: Value = serde_json::from_str(&enabled).unwrap();
-        assert_eq!(parsed["plugins"]["cloudflare"]["enabled"], Value::Bool(true));
+        assert_eq!(
+            parsed["plugins"]["cloudflare"]["enabled"],
+            Value::Bool(true)
+        );
         assert_eq!(
             parsed["sidecars"]["swarm/swarm_board"]["projectId"],
             Value::String("abc".into())
         );
-        assert_eq!(
-            parsed["sidecars"][SIDECAR_ID]["enabled"],
-            Value::Bool(true)
-        );
+        assert_eq!(parsed["sidecars"][SIDECAR_ID]["enabled"], Value::Bool(true));
         assert_eq!(
             parsed["userSettings"]["theme"],
             Value::String("dark".into())
@@ -1086,11 +1097,9 @@ mod tests {
 
     #[test]
     fn extracts_uuid_from_agentapi_stdout() {
-        let id = extract_uuid_from_text("Created conversation 617d3fea-d95e-4abd-834d-6a2e0319850f\n");
-        assert_eq!(
-            id.as_deref(),
-            Some("617d3fea-d95e-4abd-834d-6a2e0319850f")
-        );
+        let id =
+            extract_uuid_from_text("Created conversation 617d3fea-d95e-4abd-834d-6a2e0319850f\n");
+        assert_eq!(id.as_deref(), Some("617d3fea-d95e-4abd-834d-6a2e0319850f"));
         assert_eq!(extract_uuid_from_text("no id here"), None);
     }
 

@@ -1,10 +1,10 @@
-use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use gravity_protocol::{
     BackgroundTaskInfo, BackgroundTaskKind, ProviderKind, RunStatus, SessionOrigin, SessionSummary,
     normalize_workspace_path,
 };
 use rusqlite::{Connection, OpenFlags};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -188,8 +188,7 @@ pub fn read_summaries_db(
         let trimmed_parent = parent_id.trim();
         if !trimmed_parent.is_empty() {
             let child_status = map_cascade_status(&status_str, not_fully_idle != 0);
-            if killed == 0
-                && matches!(child_status, RunStatus::Running | RunStatus::NeedsApproval)
+            if killed == 0 && matches!(child_status, RunStatus::Running | RunStatus::NeedsApproval)
             {
                 let norm_agent = if agent_name.trim().is_empty() {
                     "subagent".to_string()
@@ -356,7 +355,10 @@ fn peek_subagent_live_activity(root: &Path, child_id: &str) -> Option<String> {
         let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) else {
             continue;
         };
-        let rtype = val.get("type").and_then(serde_json::Value::as_str).unwrap_or("");
+        let rtype = val
+            .get("type")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
         if rtype == "PLANNER_RESPONSE" {
             if let Some(thinking) = val
                 .get("thinking")
@@ -557,7 +559,10 @@ mod tests {
         assert_eq!(sessions[0].id, "parent-1");
         assert!(sessions[0].has_background_tasks);
         assert_eq!(sessions[0].background_tasks.len(), 1);
-        assert_eq!(sessions[0].background_tasks[0].kind, BackgroundTaskKind::Subagent);
+        assert_eq!(
+            sessions[0].background_tasks[0].kind,
+            BackgroundTaskKind::Subagent
+        );
         assert_eq!(sessions[0].background_tasks[0].label, "Using browser");
         assert_eq!(
             sessions[0].background_tasks[0].agent_name.as_deref(),

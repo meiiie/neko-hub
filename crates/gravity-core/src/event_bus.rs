@@ -8,6 +8,7 @@ use tokio::sync::{RwLock, broadcast};
 
 const SESSION_RING_CAPACITY: usize = 1024;
 const BROADCAST_CAPACITY: usize = 4096;
+const MAX_TRACKED_SESSIONS: usize = 256;
 
 /// Pre-serialized immutable wire envelope shared via `Arc<str>` across all WebSocket
 /// subscribers (zero per-client JSON serialization and zero payload deep-clone).
@@ -72,13 +73,28 @@ impl EventBus {
 
         if let Some(sid) = session_id {
             let mut rings = self.rings.write().await;
+            if !rings.contains_key(&sid)
+                && rings.len() >= MAX_TRACKED_SESSIONS
+                && let Some(stalest_key) = rings
+                    .iter()
+                    .min_by_key(|(_, q)| q.back().map_or(0, |ev| ev.seq))
+                    .map(|(k, _)| k.clone())
+            {
+                rings.remove(&stalest_key);
+            }
             let ring = rings
                 .entry(sid)
                 .or_insert_with(|| VecDeque::with_capacity(128));
-            if ring.len() >= SESSION_RING_CAPACITY {
-                ring.pop_front();
-            }
-            ring.push_back(published.clone());
+            insert_sorted_bounded(ring, published.clone());
+            debug_assert!(ring.len() <= SESSION_RING_CAPACITY);
+            debug_assert!(
+                ring.len() < 2
+                    || ring
+                        .iter()
+                        .zip(ring.iter().skip(1))
+                        .all(|(a, b)| a.seq < b.seq),
+                "EventBus ring buffer violated strictly increasing seq invariant"
+            );
         }
 
         let _ = self.tx.send(published.clone());
@@ -92,6 +108,32 @@ impl EventBus {
         };
         let start = ring.partition_point(|ev| ev.seq <= after_seq);
         ring.range(start..).cloned().collect()
+    }
+}
+
+/// Inserts an event while preserving strict ascending `seq` order (required by
+/// `partition_point` binary search in `replay_since`) and bounding ring length.
+fn insert_sorted_bounded(ring: &mut VecDeque<PublishedEvent>, event: PublishedEvent) {
+    if ring.back().is_none_or(|last| last.seq < event.seq) {
+        if ring.len() >= SESSION_RING_CAPACITY {
+            ring.pop_front();
+        }
+        ring.push_back(event);
+        return;
+    }
+
+    // Rare concurrent race: two tasks incremented `seq` and acquired the write lock
+    // out of order. Preserve sorted order so `partition_point` never misses events.
+    let pos = ring.partition_point(|ev| ev.seq < event.seq);
+    if ring
+        .get(pos)
+        .is_some_and(|existing| existing.seq == event.seq)
+    {
+        return;
+    }
+    ring.insert(pos, event);
+    if ring.len() > SESSION_RING_CAPACITY {
+        ring.pop_front();
     }
 }
 
@@ -145,5 +187,62 @@ mod tests {
         assert_eq!(replayed[0].seq, e2.seq);
         assert_eq!(replayed[1].seq, e3.seq);
         assert!(replayed[0].json.contains("\"assistant_delta\""));
+    }
+
+    #[tokio::test]
+    async fn concurrent_emit_storm_preserves_monotonic_order_and_ring_bounds() {
+        let bus = Arc::new(EventBus::new());
+        let mut handles = Vec::new();
+        for worker in 0..32u32 {
+            let bus = Arc::clone(&bus);
+            handles.push(tokio::spawn(async move {
+                for i in 0..40u32 {
+                    bus.emit(
+                        Some("storm".into()),
+                        HubEventPayload::AssistantDelta {
+                            text: format!("w{worker}-{i}"),
+                            is_thought: false,
+                        },
+                    )
+                    .await;
+                }
+            }));
+        }
+        for handle in handles {
+            handle.await.unwrap();
+        }
+
+        let all = bus.replay_since("storm", 0).await;
+        assert_eq!(all.len(), SESSION_RING_CAPACITY);
+        assert!(
+            all.windows(2).all(|w| w[0].seq < w[1].seq),
+            "replayed events must remain strictly sorted after concurrent emits"
+        );
+        let mid_seq = all[SESSION_RING_CAPACITY / 2].seq;
+        let tail = bus.replay_since("storm", mid_seq).await;
+        assert_eq!(
+            tail.len(),
+            SESSION_RING_CAPACITY - (SESSION_RING_CAPACITY / 2) - 1
+        );
+        assert!(tail.iter().all(|ev| ev.seq > mid_seq));
+    }
+
+    #[tokio::test]
+    async fn evicts_stalest_session_when_exceeding_max_tracked_sessions() {
+        let bus = EventBus::new();
+        for idx in 0..(MAX_TRACKED_SESSIONS + 25) {
+            bus.emit(
+                Some(format!("sess-{idx}")),
+                HubEventPayload::AssistantDelta {
+                    text: "ping".into(),
+                    is_thought: false,
+                },
+            )
+            .await;
+        }
+        let rings = bus.rings.read().await;
+        assert_eq!(rings.len(), MAX_TRACKED_SESSIONS);
+        assert!(!rings.contains_key("sess-0"));
+        assert!(rings.contains_key(&format!("sess-{}", MAX_TRACKED_SESSIONS + 24)));
     }
 }

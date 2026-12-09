@@ -472,7 +472,8 @@ pub async fn inject_prompt_via_cdp(
         obj.insert("contextId".to_string(), json!(cid));
     }
 
-    let submit_res = send_cdp_call(&mut ws, &mut next_id, "Runtime.evaluate", submit_params).await?;
+    let submit_res =
+        send_cdp_call(&mut ws, &mut next_id, "Runtime.evaluate", submit_params).await?;
     let val = submit_res
         .get("result")
         .and_then(|r| r.get("value"))
@@ -799,11 +800,19 @@ fn discover_antigravity_desktop_exe() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         let base = PathBuf::from(local);
-        candidates.push(base.join("Programs").join("Antigravity").join("Antigravity.exe"));
+        candidates.push(
+            base.join("Programs")
+                .join("Antigravity")
+                .join("Antigravity.exe"),
+        );
         candidates.push(base.join("Antigravity").join("Antigravity.exe"));
     }
     if let Ok(pf) = std::env::var("ProgramFiles") {
-        candidates.push(PathBuf::from(pf).join("Antigravity").join("Antigravity.exe"));
+        candidates.push(
+            PathBuf::from(pf)
+                .join("Antigravity")
+                .join("Antigravity.exe"),
+        );
     }
     candidates.into_iter().find(|p| p.is_file())
 }
@@ -812,7 +821,8 @@ fn discover_antigravity_desktop_exe() -> Option<PathBuf> {
 /// stale background tray instances of Antigravity (without `--remote-debugging-port=9222`) are
 /// cleanly replaced and Antigravity always starts with localhost CDP (`127.0.0.1:9222`) enabled.
 pub fn create_antigravity_cdp_shortcut(nekohub_bin: &Path) -> Result<PathBuf, String> {
-    let desktop = dirs::desktop_dir().ok_or_else(|| "Cannot resolve Desktop directory".to_string())?;
+    let desktop =
+        dirs::desktop_dir().ok_or_else(|| "Cannot resolve Desktop directory".to_string())?;
     std::fs::create_dir_all(&desktop).map_err(|e| format!("create desktop dir: {e}"))?;
 
     #[cfg(target_os = "windows")]
@@ -914,7 +924,10 @@ pub async fn launch_antigravity_with_cdp(client: &reqwest::Client) -> Result<Str
         spawn_cmd
             .spawn()
             .map_err(|e| format!("failed to launch Antigravity.exe: {e}"))?;
-        info!(port = DEFAULT_CDP_PORT, "launched Antigravity Desktop with localhost CDP");
+        info!(
+            port = DEFAULT_CDP_PORT,
+            "launched Antigravity Desktop with localhost CDP"
+        );
         Ok(format!("launched:{DEFAULT_CDP_PORT}"))
     }
 

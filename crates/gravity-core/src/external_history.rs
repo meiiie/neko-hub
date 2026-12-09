@@ -216,11 +216,9 @@ fn opencode_db_candidates(home: &Path) -> Vec<PathBuf> {
             .join("opencode")
             .join("opencode.db"),
     ];
-    if let Ok(entries) = std::fs::read_dir(
-        home.join(".gravity-hub")
-            .join("accounts")
-            .join("open_code"),
-    ) {
+    if let Ok(entries) =
+        std::fs::read_dir(home.join(".gravity-hub").join("accounts").join("open_code"))
+    {
         for entry in entries.flatten() {
             let db = entry
                 .path()
@@ -425,10 +423,13 @@ pub(crate) fn load_claude_timeline_from_file(path: &Path) -> Vec<TimelineItem> {
                                 } else {
                                     "completed".into()
                                 });
-                                if let Some(out_text) = extract_tool_result_text(block.get("content"))
+                                if let Some(out_text) =
+                                    extract_tool_result_text(block.get("content"))
                                 {
-                                    tool.output =
-                                        Some(Value::String(truncate_str(&out_text, MAX_TOOL_OUTPUT_CHARS)));
+                                    tool.output = Some(Value::String(truncate_str(
+                                        &out_text,
+                                        MAX_TOOL_OUTPUT_CHARS,
+                                    )));
                                 }
                             }
                         }
@@ -468,10 +469,10 @@ pub(crate) fn load_claude_timeline_from_file(path: &Path) -> Vec<TimelineItem> {
                                 }
                             }
                             "tool_use" => {
-                                let tool_id = block
-                                    .get("id")
-                                    .and_then(Value::as_str)
-                                    .map_or_else(|| format!("claude-tc-{line_idx}-{bidx}"), ToString::to_string);
+                                let tool_id = block.get("id").and_then(Value::as_str).map_or_else(
+                                    || format!("claude-tc-{line_idx}-{bidx}"),
+                                    ToString::to_string,
+                                );
                                 let name = block
                                     .get("name")
                                     .and_then(Value::as_str)
@@ -553,7 +554,10 @@ pub(crate) fn load_codex_timeline_from_file(path: &Path) -> Vec<TimelineItem> {
                 }
             }
             "event_msg" => {
-                let ev = v.pointer("/payload/type").and_then(Value::as_str).unwrap_or("");
+                let ev = v
+                    .pointer("/payload/type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
                 match ev {
                     "user_message" => {
                         if let Some(msg) = v.pointer("/payload/message").and_then(Value::as_str) {
@@ -682,8 +686,7 @@ pub(crate) fn load_codex_timeline_from_file(path: &Path) -> Vec<TimelineItem> {
                                     .join("\n")
                             })
                             .unwrap_or_default();
-                        if !summary_text.is_empty()
-                            && !last_thinking_matches(&items, &summary_text)
+                        if !summary_text.is_empty() && !last_thinking_matches(&items, &summary_text)
                         {
                             items.push(TimelineItem {
                                 id: format!("codex-rth-{line_idx}"),
@@ -748,8 +751,10 @@ pub(crate) fn load_codex_timeline_from_file(path: &Path) -> Vec<TimelineItem> {
                             && let Some(out_text) =
                                 extract_tool_result_text(v.pointer("/payload/output"))
                         {
-                            tool.output =
-                                Some(Value::String(truncate_str(&out_text, MAX_TOOL_OUTPUT_CHARS)));
+                            tool.output = Some(Value::String(truncate_str(
+                                &out_text,
+                                MAX_TOOL_OUTPUT_CHARS,
+                            )));
                         }
                     }
                     _ => {}
@@ -779,7 +784,10 @@ fn query_opencode_session_fingerprint(db_path: &Path, session_id: &str) -> Optio
     updated.and_then(|v| u64::try_from(v).ok())
 }
 
-pub(crate) fn load_opencode_timeline_from_db(db_path: &Path, session_id: &str) -> Vec<TimelineItem> {
+pub(crate) fn load_opencode_timeline_from_db(
+    db_path: &Path,
+    session_id: &str,
+) -> Vec<TimelineItem> {
     if !db_path.is_file() {
         return Vec::new();
     }
@@ -833,7 +841,10 @@ pub(crate) fn load_opencode_timeline_from_db(db_path: &Path, session_id: &str) -
         let usage = msg_data.get("tokens").map(|t| TokenUsage {
             input_tokens: t.get("input").and_then(Value::as_u64).unwrap_or(0),
             output_tokens: t.get("output").and_then(Value::as_u64).unwrap_or(0),
-            cached_read_tokens: t.pointer("/cache/read").and_then(Value::as_u64).unwrap_or(0),
+            cached_read_tokens: t
+                .pointer("/cache/read")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
             thought_tokens: t.get("reasoning").and_then(Value::as_u64).unwrap_or(0),
         });
         let timestamp = format_epoch_timestamp(part_ts.or(msg_ts));
@@ -999,21 +1010,25 @@ fn is_codex_bootstrap_prompt(trimmed: &str) -> bool {
 }
 
 fn last_user_matches(items: &[TimelineItem], text: &str) -> bool {
-    items.iter().rev().take(3).any(|it| {
-        matches!(&it.payload, TimelineItemKind::UserMessage { text: t, .. } if t == text)
-    })
+    items
+        .iter()
+        .rev()
+        .take(3)
+        .any(|it| matches!(&it.payload, TimelineItemKind::UserMessage { text: t, .. } if t == text))
 }
 
 fn last_assistant_matches(items: &[TimelineItem], text: &str) -> bool {
-    items.iter().rev().take(3).any(|it| {
-        matches!(&it.payload, TimelineItemKind::AssistantMessage { text: t, .. } if t == text)
-    })
+    items.iter().rev().take(3).any(
+        |it| matches!(&it.payload, TimelineItemKind::AssistantMessage { text: t, .. } if t == text),
+    )
 }
 
 fn last_thinking_matches(items: &[TimelineItem], text: &str) -> bool {
-    items.iter().rev().take(3).any(|it| {
-        matches!(&it.payload, TimelineItemKind::Thinking { text: t } if t == text)
-    })
+    items
+        .iter()
+        .rev()
+        .take(3)
+        .any(|it| matches!(&it.payload, TimelineItemKind::Thinking { text: t } if t == text))
 }
 
 fn extract_tool_result_text(val: Option<&Value>) -> Option<String> {
@@ -1658,8 +1673,14 @@ mod tests {
 
         let timeline = load_opencode_timeline_from_db(&db_path, "ses_main_1");
         assert_eq!(timeline.len(), 4);
-        assert!(matches!(timeline[0].payload, TimelineItemKind::UserMessage { .. }));
-        assert!(matches!(timeline[1].payload, TimelineItemKind::Thinking { .. }));
+        assert!(matches!(
+            timeline[0].payload,
+            TimelineItemKind::UserMessage { .. }
+        ));
+        assert!(matches!(
+            timeline[1].payload,
+            TimelineItemKind::Thinking { .. }
+        ));
         match &timeline[2].payload {
             TimelineItemKind::ToolCall { tool } => {
                 assert_eq!(tool.name, "bash");
@@ -1667,7 +1688,10 @@ mod tests {
             }
             other => panic!("expected tool call, got {other:?}"),
         }
-        assert!(matches!(timeline[3].payload, TimelineItemKind::AssistantMessage { .. }));
+        assert!(matches!(
+            timeline[3].payload,
+            TimelineItemKind::AssistantMessage { .. }
+        ));
     }
 
     #[test]
@@ -1716,8 +1740,14 @@ mod tests {
 
         let timeline = load_claude_timeline_from_file(&file_path);
         assert_eq!(timeline.len(), 4);
-        assert!(matches!(timeline[0].payload, TimelineItemKind::UserMessage { .. }));
-        assert!(matches!(timeline[1].payload, TimelineItemKind::Thinking { .. }));
+        assert!(matches!(
+            timeline[0].payload,
+            TimelineItemKind::UserMessage { .. }
+        ));
+        assert!(matches!(
+            timeline[1].payload,
+            TimelineItemKind::Thinking { .. }
+        ));
         match &timeline[2].payload {
             TimelineItemKind::ToolCall { tool } => {
                 assert_eq!(tool.name, "Bash");
@@ -1726,6 +1756,9 @@ mod tests {
             }
             other => panic!("expected tool call, got {other:?}"),
         }
-        assert!(matches!(timeline[3].payload, TimelineItemKind::AssistantMessage { .. }));
+        assert!(matches!(
+            timeline[3].payload,
+            TimelineItemKind::AssistantMessage { .. }
+        ));
     }
 }

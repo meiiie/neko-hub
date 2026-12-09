@@ -6,6 +6,7 @@ import { sendNativeNotification, triggerNativeHaptic } from '../lib/nativeBridge
 import type {
   ApprovalRequest,
   BackgroundTaskInfo,
+  ClientWsMessage,
   HubEvent,
   ProjectGroup,
   SessionDetail,
@@ -239,7 +240,7 @@ export function useHubRealtime({
     setLiveTools({});
   }, []);
 
-  const sendWs = useCallback((payload: Record<string, unknown>) => {
+  const sendWs = useCallback((payload: ClientWsMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(payload));
     }
@@ -280,7 +281,8 @@ export function useHubRealtime({
       if (!cur || cur.readyState !== WebSocket.OPEN) return;
       if (pongDeadlineTimer) window.clearTimeout(pongDeadlineTimer);
       try {
-        cur.send(JSON.stringify({ type: 'ping' }));
+        const pingMsg: ClientWsMessage = { type: 'ping' };
+        cur.send(JSON.stringify(pingMsg));
       } catch {
         cur.close();
         return;
@@ -324,13 +326,12 @@ export function useHubRealtime({
           }
         }, 20000);
         if (activeIdRef.current) {
-          ws.send(
-            JSON.stringify({
-              type: 'subscribe',
-              session_id: activeIdRef.current,
-              after_seq: lastSeqRef.current,
-            })
-          );
+          const subMsg: ClientWsMessage = {
+            type: 'subscribe',
+            session_id: activeIdRef.current,
+            after_seq: lastSeqRef.current,
+          };
+          ws.send(JSON.stringify(subMsg));
           if (reconnected) {
             const sid = activeIdRef.current;
             void refreshProjects();
