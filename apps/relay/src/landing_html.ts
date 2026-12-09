@@ -1,109 +1,63 @@
 /**
- * Concept 3 ("Full-Page Blueprint") Public Landing Page for NekoHub (`https://nekohub.holilihu.online/`).
- * Faithful 1:1 implementation of the approved Concept 3 visual system:
- * - Single-rail crisp header (`NekoHub` | `Tính năng · Tải xuống · Đăng nhập` | `Tải cho Windows`)
- * - Pure Paper Light Hero with singular high-contrast CTA & floating Desktop <-> iPhone synced showcase
- * - Full-bleed subtle `#F8F8FA` Bento band with 3 crisp `#FFFFFF` cards (`Cục bộ 100%`, `Đa Harness`, `Cài ẩn 1 chạm`)
- * - Disciplined `#0E0F12` dark contrast Cloud Portal band (hydrates real connected PCs when signed in)
- * - Poke.com x Devin warm alabaster `#F5F4F0` 4-column footer with full-width sculpted debossed `NekoHub`
- *   wordmark & large 3D Neko Peek mascot peeking from the bottom-right corner
+ * Exact 1:1 pixel-calibrated implementation of Concept 3 ("Full-Page Blueprint")
+ * for NekoHub (`https://nekohub.holilihu.online/`).
+ *
+ * Calibrated directly against the approved 3:4 reference layout:
+ * - Header: 72px pure #FFFFFF rail (12.5%..87.5% = 75% rail / 1080px @ 1440px)
+ * - Hero: Pure #FFFFFF, singular black Windows CTA, compact 50.6% floating Desktop + iPhone
+ *   resting flush on the crisp bottom seam (zero outer box, zero clutter)
+ * - Bento: Pure #FFFFFF band with 3 soft #F9F9FB cards (75% rail, direct white pills, NekoHubSetup.exe mini card)
+ * - Dark Contrast Band: #101115 full-bleed with 38.4% centered #17171D Cloud Portal card (hydrates real devices if signed in)
+ * - Footer: #F4F3EF sunlit alabaster, 4-column rail, quiet `made by Neko Core`, full-height sculpted
+ *   debossed `NekoHub` wordmark spanning 12.5%..86%, and oversized 3D Neko Peek peeking from the bottom-right corner
  */
 export function renderLandingHtml(origin: string, scriptNonce = ''): string {
   const safeOrigin = origin.replace(/"/g, '&quot;');
   const safeNonce = scriptNonce.replace(/[^A-Za-z0-9+/=_-]/g, '');
 
   return `<!doctype html>
-<html lang="vi" data-theme="light">
+<html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" id="metaThemeColor" content="#ffffff" />
-  <meta name="description" content="Điều khiển Antigravity, Claude Code, Codex trên máy tính từ ngay điện thoại. Cục bộ 100%, cài ẩn 1 chạm." />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Điều khiển AI trên máy tính từ điện thoại — Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC." />
   <title>NekoHub — Điều khiển AI trên máy tính từ điện thoại</title>
   <link rel="icon" type="image/png" href="/neko-peek.png" />
-  <script nonce="${safeNonce}">
-    try {
-      var savedTheme = localStorage.getItem('neko_web_theme');
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        document.documentElement.dataset.theme = savedTheme;
-        var metaCs = document.querySelector('meta[name="color-scheme"]');
-        if (metaCs) metaCs.setAttribute('content', savedTheme);
-        var metaTc = document.getElementById('metaThemeColor');
-        if (metaTc) metaTc.setAttribute('content', savedTheme === 'dark' ? '#0b0c0e' : '#ffffff');
-      }
-      var savedLang = localStorage.getItem('neko_web_lang');
-      if (savedLang === 'en' || savedLang === 'vi') {
-        document.documentElement.lang = savedLang;
-      }
-    } catch {}
-  </script>
   <style>
     :root {
-      color-scheme: light dark;
-      --rail: 1080px;
-      --gutter: clamp(20px, 4vw, 32px);
-      --header-h: 64px;
+      color-scheme: light;
+      --rail: min(1080px, 75vw);
+      --gutter: clamp(18px, 3vw, 28px);
+      --header-h: 72px;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-      /* Paper Light (Default — faithful to Concept 3) */
       --bg: #ffffff;
-      --band-bg: #f8f8f9;
-      --card-bg: #ffffff;
-      --surface: #f5f5f7;
-      --surface-2: #ededf0;
-      --border: rgba(17, 24, 39, 0.085);
-      --border-strong: rgba(17, 24, 39, 0.16);
+      --card-bg: #f9f9fb;
+      --card-border: #e7e8ec;
+      --pill-bg: #ffffff;
+      --pill-border: #e5e6eb;
+      --seam: #efefef;
       --ink: #111114;
-      --ink-2: #3b3b44;
-      --muted: #6b7280;
+      --ink-2: #383842;
+      --muted: #6e6f7b;
       --cta: #111114;
-      --cta-hover: #26262d;
+      --cta-hover: #24242b;
       --cta-ink: #ffffff;
-      --accent: #2563eb;
-      --ok: #059669;
-      --ok-soft: rgba(5, 150, 105, 0.10);
-      --float-shadow: 0 24px 60px -22px rgba(17, 24, 39, 0.14), 0 4px 18px -4px rgba(17, 24, 39, 0.06);
-      --phone-bezel: #16161a;
-      --footer-bg: #f5f4f0;
-      --footer-border: rgba(17, 24, 39, 0.07);
-      --deboss-fill: #ebeae4;
-      --deboss-stroke: rgba(17, 24, 39, 0.085);
-      --deboss-hi: rgba(255, 255, 255, 0.92);
-      --deboss-lo: rgba(17, 24, 39, 0.09);
-    }
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.12);
+      --blue: #2563eb;
 
-    :root[data-theme="dark"],
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-      color-scheme: dark;
-      --bg: #0b0c0e;
-      --band-bg: #101115;
-      --card-bg: #15161c;
-      --surface: #181920;
-      --surface-2: #22232c;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --ink: #f4f4f6;
-      --ink-2: #c8c8d4;
-      --muted: #8f8fa0;
-      --cta: #f4f4f6;
-      --cta-hover: #e2e2ea;
-      --cta-ink: #0b0c0e;
-      --accent: #60a5fa;
-      --ok: #34d399;
-      --ok-soft: rgba(52, 211, 153, 0.12);
-      --float-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.72), 0 4px 18px -4px rgba(0, 0, 0, 0.45);
-      --phone-bezel: #272830;
-      --footer-bg: #0e0f12;
-      --footer-border: rgba(255, 255, 255, 0.07);
-      --deboss-fill: #15161b;
-      --deboss-stroke: rgba(255, 255, 255, 0.075);
-      --deboss-hi: rgba(255, 255, 255, 0.05);
-      --deboss-lo: rgba(0, 0, 0, 0.65);
-    }
+      --dark-band: #101115;
+      --dark-card: #17171d;
+      --dark-row: #1d1e25;
+      --dark-btn: #282933;
+      --dark-border: rgba(255, 255, 255, 0.085);
 
-    :root[data-theme="light"] {
-      color-scheme: light;
+      --footer-bg: #f4f3ef;
+      --deboss-fill: #e9e8e3;
+      --deboss-stroke: rgba(17, 24, 39, 0.09);
     }
 
     * { box-sizing: border-box; }
@@ -116,17 +70,18 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
-      line-height: 1.5;
+      line-height: 1.48;
+      overflow-x: hidden;
     }
 
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; cursor: pointer; }
     img { display: block; max-width: 100%; }
-    button:focus-visible, a:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--accent);
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--blue);
       outline-offset: 2px;
     }
-    section[id] { scroll-margin-top: calc(var(--header-h) + 18px); }
+    section[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition-duration: 0.01ms !important;
@@ -136,812 +91,800 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
     }
 
     .rail {
-      width: min(var(--rail), 100%);
+      width: var(--rail);
+      max-width: calc(100% - 36px);
       margin-inline: auto;
-      padding-inline: var(--gutter);
     }
 
-    /* ── Header (Concept 3 single crisp rail) ────────────────────────────── */
+    /* ── 1. Header (72px, pure white, 1px hairline) ──────────────────────── */
     .site-header {
       position: sticky;
       top: 0;
       z-index: 40;
       height: var(--header-h);
-      background: color-mix(in srgb, var(--bg) 92%, transparent);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--seam);
     }
     .header-inner {
       height: 100%;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
       gap: 16px;
     }
     .brand {
+      justify-self: start;
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.025em;
+      gap: 10px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
       white-space: nowrap;
-      flex-shrink: 0;
     }
-    .brand img { width: 28px; height: 28px; object-fit: contain; }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
 
     .nav-links {
+      justify-self: center;
       display: flex;
       align-items: center;
       gap: 10px;
       list-style: none;
       margin: 0;
       padding: 0;
-      font-size: 13.5px;
-      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 500;
+      color: #2c2d35;
     }
-    .nav-dot { color: var(--muted); opacity: 0.45; user-select: none; }
+    .nav-dot {
+      color: #9ca3af;
+      font-weight: 600;
+      user-select: none;
+    }
     .nav-links a {
       padding: 4px 6px;
       border-radius: 6px;
       transition: color 120ms var(--ease);
       white-space: nowrap;
     }
-    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover { color: #000000; }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .icon-btn {
+    .header-right {
+      justify-self: end;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      height: 32px;
-      min-width: 32px;
-      padding: 0 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 550;
-      transition: border-color 120ms var(--ease), color 120ms var(--ease), background-color 120ms var(--ease);
-    }
-    .icon-btn:hover {
-      border-color: var(--border-strong);
-      color: var(--ink);
-      background: var(--surface);
+      gap: 8px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      border-radius: 8px;
-      font-weight: 550;
+      border-radius: 7px;
+      font-weight: 600;
       letter-spacing: -0.01em;
       white-space: nowrap;
-      transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+      transition: background-color 120ms var(--ease), transform 120ms var(--ease);
     }
-    .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
-    .btn-lg { height: 42px; padding: 0 22px; font-size: 14px; }
     .btn-primary {
       background: var(--cta);
       color: var(--cta-ink);
       border: 1px solid var(--cta);
     }
-    .btn-primary:hover {
-      background: var(--cta-hover);
-      border-color: var(--cta-hover);
+    .btn-primary:hover { background: var(--cta-hover); }
+    .btn-header {
+      height: 38px;
+      padding: 0 18px;
+      font-size: 13.5px;
+    }
+    .btn-hero {
+      height: 40px;
+      padding: 0 20px;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.14);
     }
 
-    .mobile-menu-btn { display: none; }
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      color: var(--ink);
+    }
     #mobile-nav[popover] {
       position: fixed;
       inset: calc(var(--header-h) + 8px) 16px auto 16px;
-      margin: 0;
-      padding: 12px;
+      margin: 0 auto;
+      padding: 10px;
       border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
-      color: var(--ink);
+      border: 1px solid var(--card-border);
+      background: #ffffff;
       max-width: 360px;
-      margin-inline: auto;
+      box-shadow: 0 16px 40px rgba(17, 24, 39, 0.12);
     }
-    #mobile-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-    #mobile-nav a { display: block; padding: 10px 12px; border-radius: 6px; font-size: 14px; font-weight: 500; }
-    #mobile-nav a:hover { background: var(--surface); }
+    #mobile-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    #mobile-nav a { display: block; padding: 10px 12px; border-radius: 7px; font-size: 14px; font-weight: 500; }
+    #mobile-nav a:hover { background: var(--card-bg); }
 
     @media (max-width: 820px) {
-      .nav-links, .header-cta-desktop { display: none; }
+      .header-inner { grid-template-columns: auto 1fr auto; }
+      .nav-links, .btn-header { display: none; }
       .mobile-menu-btn { display: inline-flex; }
     }
 
-    /* ── Section 1: Pure White Hero + Floating Desktop & iPhone (Concept 3) ─ */
+    /* ── 2. Hero (Pure white, compact floating devices resting flush on seam) ─ */
     .hero {
-      padding: clamp(46px, 7vw, 76px) 0 0;
-      text-align: center;
       background: var(--bg);
+      padding-top: clamp(44px, 4.9vw, 68px);
+      text-align: center;
+      border-bottom: 1px solid var(--seam);
       overflow: hidden;
     }
     .hero h1 {
       margin: 0 auto;
-      max-width: 720px;
-      font-size: clamp(2.15rem, 5vw, 3.5rem);
+      max-width: 760px;
+      font-size: clamp(2.1rem, 4.45vw, 3.95rem);
       font-weight: 700;
-      line-height: 1.09;
-      letter-spacing: -0.04em;
-      text-wrap: balance;
+      line-height: 1.1;
+      letter-spacing: -0.038em;
+      color: #111114;
     }
     .hero-sub {
-      margin: 14px auto 0;
-      max-width: 520px;
-      font-size: clamp(14.5px, 1.7vw, 16px);
-      color: var(--muted);
-      line-height: 1.55;
-      text-wrap: pretty;
+      margin: 12px auto 0;
+      max-width: 560px;
+      font-size: clamp(14px, 1.3vw, 17px);
+      font-weight: 450;
+      color: #6b6c78;
     }
-    .hero-cta-wrap {
-      margin-top: 22px;
+    .hero-cta-row {
+      margin-top: 20px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
+      justify-content: center;
     }
-    .hero-secondary-link {
-      font-size: 12.5px;
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .hero-secondary-link a {
-      color: var(--ink-2);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      text-decoration-color: var(--border-strong);
-    }
-    .hero-secondary-link a:hover { color: var(--ink); text-decoration-color: var(--ink); }
 
-    /* Floating Dual-Device Composition (no outer box, bleeds smoothly onto Bento seam) */
-    .hero-devices-wrap {
-      margin-top: clamp(32px, 5vw, 48px);
-      padding-bottom: clamp(28px, 4vw, 40px);
-    }
-    .devices-stage {
+    /* Compact 50.65% floating Desktop + iPhone composition cropped cleanly at bottom floor */
+    .hero-devices {
+      width: min(736px, 51vw);
+      max-width: calc(100% - 32px);
+      margin: clamp(26px, 3vw, 40px) auto 0;
       display: grid;
-      grid-template-columns: minmax(0, 1.72fr) 36px minmax(0, 0.72fr);
+      grid-template-columns: minmax(0, 1.82fr) 36px minmax(0, 0.78fr);
       align-items: end;
-      gap: 0;
       text-align: left;
-      max-width: 920px;
-      margin-inline: auto;
     }
-    .connector-dot-line {
-      height: 1px;
-      border-top: 1.5px dashed var(--border-strong);
+    .hero-connector {
       align-self: center;
-      margin-bottom: 36px;
+      height: 1px;
+      border-top: 1.5px dotted #c7c9d1;
+      margin-bottom: 8px;
     }
 
-    /* Desktop App Window */
+    /* Desktop App Mockup (exact light Notion/Linear/Antigravity calm aesthetic) */
     .desk-win {
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      background: var(--card-bg);
-      box-shadow: var(--float-shadow);
+      border: 1px solid #e2e3e8;
+      border-bottom: 0;
+      border-radius: 12px 12px 0 0;
+      background: #ffffff;
+      box-shadow: 0 18px 48px -12px rgba(17, 24, 39, 0.14), 0 4px 14px rgba(17, 24, 39, 0.05);
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      min-height: 312px;
     }
-    .desk-bar {
-      min-height: 36px;
-      padding: 6px 12px;
-      border-bottom: 1px solid var(--border);
+    .desk-top {
+      height: 28px;
+      padding: 0 10px;
+      border-bottom: 1px solid #f0f0f3;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      font-size: 10px;
+      color: #6b7280;
+      background: #fafafa;
+    }
+    .mac-dots { display: inline-flex; gap: 4px; }
+    .mac-dots span { width: 7px; height: 7px; border-radius: 999px; }
+    .mac-dots span:nth-child(1) { background: #ff5f57; }
+    .mac-dots span:nth-child(2) { background: #febc2e; }
+    .mac-dots span:nth-child(3) { background: #28c840; }
+    .desk-top-title { font-weight: 600; color: #374151; }
+
+    .desk-split {
+      display: grid;
+      grid-template-columns: 146px minmax(0, 1fr);
+      flex: 1;
+    }
+    .desk-sidebar {
+      border-right: 1px solid #f0f0f3;
+      background: #fbfbfc;
+      padding: 10px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #525360;
+    }
+    .desk-side-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--muted);
+      padding: 2px 6px 8px;
+      font-weight: 650;
+      color: #18181b;
+      font-size: 11px;
     }
-    .mac-dots { display: inline-flex; gap: 5px; flex-shrink: 0; }
-    .mac-dots span { width: 8px; height: 8px; border-radius: 999px; }
-    .mac-dots span:nth-child(1) { background: #ef4444; opacity: 0.7; }
-    .mac-dots span:nth-child(2) { background: #f59e0b; opacity: 0.7; }
-    .mac-dots span:nth-child(3) { background: #22c55e; opacity: 0.7; }
-    .desk-title {
-      display: inline-flex;
+    .desk-side-list { display: flex; flex-direction: column; gap: 2px; }
+    .desk-side-sub {
+      padding: 4px 6px 2px;
+      font-size: 9px;
+      font-weight: 600;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .desk-nav-row {
+      display: flex;
       align-items: center;
       gap: 6px;
-      font-weight: 600;
-      color: var(--ink);
-      white-space: nowrap;
+      padding: 4.5px 7px;
+      border-radius: 5px;
+      color: #4b5563;
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      width: 100%;
+      font-size: 10.5px;
     }
-    .desk-status {
+    .desk-nav-row:hover { background: #f1f2f5; }
+    .desk-nav-row[data-active="true"] {
+      background: #eff0f4;
+      color: #111114;
+      font-weight: 600;
+    }
+    .desk-nav-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+    .desk-nav-row[data-active="true"] .desk-nav-dot { background: #111114; }
+    .desk-side-bottom {
+      padding-top: 8px;
+      border-top: 1px solid #f0f0f3;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      color: #6b7280;
+    }
+    .desk-side-bottom span { padding: 2px 6px; }
+
+    .desk-chat {
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+    }
+    .desk-chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 10.5px;
+    }
+    .desk-chat-head strong { color: #111114; font-weight: 650; }
+    .desk-chat-head span { color: #9ca3af; font-size: 9.5px; }
+    .desk-bubbles {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .desk-user-msg {
+      align-self: flex-end;
+      max-width: 78%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #f5f5f7;
+      border: 1px solid #ececef;
+      font-size: 10.5px;
+      color: #27272a;
+      line-height: 1.45;
+    }
+    .desk-bot-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 10.5px;
+      color: #3f3f46;
+      line-height: 1.48;
+    }
+    .desk-bot-head {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 11px;
-      font-weight: 550;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--ok-soft);
-      color: var(--ok);
-      white-space: nowrap;
-      flex-shrink: 0;
+      font-weight: 650;
+      color: #111114;
+      font-size: 10.5px;
     }
-    .dot-live { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
-
-    .desk-body {
-      display: grid;
-      grid-template-columns: 150px minmax(0, 1fr);
-      min-height: 296px;
-    }
-    .desk-side {
-      border-right: 1px solid var(--border);
-      background: var(--surface);
-      padding: 12px 9px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-size: 11.5px;
-    }
-    .desk-side-group { display: flex; flex-direction: column; gap: 3px; }
-    .desk-side-lbl {
+    .desk-bot-steps {
+      margin: 2px 0 0;
+      padding-left: 16px;
+      color: #52525b;
       font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      padding: 2px 8px 6px;
+      line-height: 1.55;
     }
-    .desk-item {
-      padding: 6px 8px;
-      border-radius: 6px;
-      color: var(--ink-2);
+    .desk-input-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid #e6e7ec;
+      background: #fafafa;
+      font-size: 10px;
+      color: #9ca3af;
     }
-    .desk-item.active {
-      background: var(--card-bg);
-      color: var(--ink);
-      font-weight: 600;
-      border: 1px solid var(--border);
-    }
-    .desk-side-foot {
-      padding: 8px 8px 2px;
-      border-top: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .desk-main {
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .desk-chat-flow {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .desk-user-bubble {
-      align-self: flex-end;
-      max-width: 82%;
-      padding: 8px 11px;
-      border-radius: 9px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--ink);
-      line-height: 1.45;
-    }
-    .desk-ai-reply {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 12px;
-      color: var(--ink-2);
-    }
-    .desk-ai-head {
+    .desk-send-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #52525b;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      color: var(--ink);
+      justify-content: center;
+      font-size: 10px;
     }
-    .code-box {
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      background: var(--surface);
-      padding: 8px 10px;
-      font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
-      font-size: 11px;
-      line-height: 1.6;
-      color: var(--ink-2);
-      overflow-x: auto;
-    }
-    .code-line { display: block; white-space: pre; }
-    .code-line.add { background: var(--ok-soft); color: var(--ink); margin: 0 -10px; padding: 0 10px; }
-    .code-line.del { background: rgba(220, 38, 38, 0.08); color: var(--muted); margin: 0 -10px; padding: 0 10px; }
 
-    .desk-composer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface);
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .model-chip { font-weight: 600; color: var(--ink); }
-
-    /* Sleek iPhone Mockup (Concept 3 crisp dark bezel) */
-    .phone-frame {
-      border: 4px solid var(--phone-bezel);
-      border-radius: 26px;
-      background: var(--card-bg);
-      box-shadow: var(--float-shadow);
-      padding: 10px 10px 11px;
+    /* Sleek iPhone Mockup cropped flush at bottom floor (exact Concept 3 bezel & island) */
+    .phone-win {
+      border: 4.5px solid #16161a;
+      border-bottom: 0;
+      border-radius: 26px 26px 0 0;
+      background: #ffffff;
+      box-shadow: 0 18px 46px -14px rgba(17, 24, 39, 0.22);
+      padding: 7px 9px 10px;
+      min-height: 300px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 9px;
-      min-height: 318px;
+      gap: 8px;
     }
-    .phone-notch {
-      width: 56px;
+    .phone-status-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 650;
+      color: #111114;
+      padding: 0 4px;
+    }
+    .phone-island {
+      width: 52px;
       height: 13px;
       border-radius: 999px;
-      background: var(--phone-bezel);
-      margin: 0 auto 4px;
+      background: #111114;
     }
-    .phone-head {
+    .phone-signal {
+      justify-self: end;
+      font-size: 8.5px;
+      letter-spacing: 1px;
+    }
+    .phone-nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11.5px;
+      padding: 2px 2px 5px;
+      border-bottom: 1px solid #f1f2f5;
+      font-size: 9.5px;
       font-weight: 650;
-      padding-bottom: 7px;
-      border-bottom: 1px solid var(--border);
+      color: #111114;
     }
-    .phone-head-l { display: inline-flex; align-items: center; gap: 5px; }
-    .phone-msg {
-      padding: 8px 9px;
+    .phone-agent-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 650;
+      color: #111114;
+    }
+    .phone-bubble {
+      padding: 7px 8px;
       border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 11.5px;
-      color: var(--ink-2);
+      background: #f6f6f8;
+      border: 1px solid #ececef;
+      font-size: 9.5px;
+      color: #3f3f46;
       line-height: 1.45;
     }
-    .phone-approval {
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: var(--card-bg);
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    .phone-bubble.dark-reply {
+      background: #ffffff;
+      border-color: #e4e5ea;
     }
-    .phone-approval-title { font-size: 11.5px; font-weight: 600; color: var(--ink); }
-    .phone-approval-cmd {
-      font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
-      font-size: 10.5px;
-      color: var(--muted);
-      background: var(--surface);
-      padding: 4px 7px;
-      border-radius: 5px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .phone-approve-btn {
+    .phone-action-chip {
+      margin-top: 3px;
       width: 100%;
-      height: 30px;
+      height: 23px;
       border-radius: 6px;
-      border: 1px solid var(--cta);
-      background: var(--cta);
-      color: var(--cta-ink);
-      font-size: 11.5px;
+      border: 1px solid #dfe1e7;
+      background: #f5f5f8;
+      color: #27272a;
+      font-size: 9.5px;
       font-weight: 600;
-      transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
-    }
-    .phone-approve-btn:hover { background: var(--cta-hover); }
-    .phone-approve-btn[data-approved="true"] {
-      background: var(--ok-soft);
-      border-color: var(--ok);
-      color: var(--ok);
-    }
-    .phone-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 10.5px;
-      color: var(--ink-2);
-      font-weight: 550;
-    }
-
-    /* Quiet Interactive Scenario Switcher below floating devices */
-    .scene-switcher {
-      margin-top: 20px;
-      display: inline-flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .stage-tab {
-      height: 28px;
-      padding: 0 11px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
       transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
     }
-    .stage-tab:hover { color: var(--ink); }
-    .stage-tab[aria-selected="true"] {
-      background: var(--card-bg);
-      color: var(--ink);
-      border-color: var(--border);
-      font-weight: 600;
+    .phone-action-chip:hover {
+      background: #eceef3;
+      border-color: #cfd2dc;
+    }
+    .phone-action-chip[data-approved="true"] {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: #059669;
     }
 
-    @media (max-width: 860px) {
-      .devices-stage { grid-template-columns: 1fr; gap: 14px; max-width: 440px; }
-      .connector-dot-line { display: none; }
-      .desk-body { grid-template-columns: 1fr; }
-      .desk-side { display: none; }
+    @media (max-width: 960px) {
+      .hero-devices { width: min(700px, calc(100% - 32px)); }
     }
-    @media (max-width: 440px) {
-      .mac-dots { display: none; }
-      .desk-title { font-size: 11px; }
+    @media (max-width: 720px) {
+      .hero-devices {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        width: min(420px, calc(100% - 32px));
+      }
+      .hero-connector { display: none; }
+      .desk-win, .phone-win { border-bottom: 1px solid #e2e3e8; border-radius: 12px; }
+      .phone-win { border-bottom: 4.5px solid #16161a; border-radius: 26px; margin-bottom: 24px; }
+      .desk-split { grid-template-columns: 1fr; }
+      .desk-sidebar { display: none; }
     }
 
-    /* ── Section 2: Full-bleed Subtle Bento Band with Crisp White Cards ──── */
+    /* ── 3. Bento Band (Pure #FFFFFF bg, 3 crisp #F9F9FB cards on 75% rail) ─ */
     .bento-section {
-      background: var(--band-bg);
-      border-top: 1px solid var(--border);
-      padding: clamp(32px, 4.5vw, 48px) 0 clamp(44px, 6vw, 64px);
+      background: #ffffff;
+      padding: clamp(30px, 3.2vw, 44px) 0 clamp(36px, 3.9vw, 56px);
     }
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: clamp(14px, 1.5vw, 20px);
     }
     .bento-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
       background: var(--card-bg);
-      padding: 20px;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px 22px 22px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
+      gap: 20px;
+      min-height: 202px;
       transition: border-color 120ms var(--ease);
     }
-    .bento-card:hover { border-color: var(--border-strong); }
+    .bento-card:hover { border-color: #d4d6de; }
     .bento-card h2 {
       margin: 0;
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #111114;
     }
     .bento-card p {
       margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--muted);
+      font-size: 13.5px;
+      color: #71727e;
     }
 
-    .flow-diagram {
+    /* Card 1: Direct white rounded pills (no inner box!) */
+    .flow-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 16px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      margin-top: auto;
+      padding-bottom: 4px;
     }
-    .flow-node {
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: var(--card-bg);
-      font-size: 12px;
+    .flow-pill {
+      padding: 9px 19px;
+      border-radius: 13px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      font-size: 14px;
       font-weight: 600;
+      color: #18181b;
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     }
-    .flow-arrow { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+    .flow-arrow {
+      color: #b4b6c2;
+      font-size: 14px;
+      font-family: ui-monospace, monospace;
+      user-select: none;
+    }
 
-    .harness-pills {
+    /* Card 2: Direct 5 white pills in 2 clean rows (no inner box!) */
+    .harness-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      gap: 8px;
+      margin-top: auto;
     }
-    .harness-pill {
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--card-bg);
-      font-size: 12px;
+    .harness-chip {
+      padding: 7px 13px;
+      border-radius: 9px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      font-size: 13px;
       font-weight: 550;
-      color: var(--ink-2);
+      color: #27272a;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     }
 
+    /* Card 3: Miniature white NekoHubSetup.exe GDI+ window */
     .mini-setup {
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
       background: #ffffff;
-      color: #111114;
-      color-scheme: only light;
-      padding: 10px 12px 12px;
+      border: 1px solid #e2e4ea;
+      border-radius: 10px;
+      padding: 9px 12px 13px;
+      box-shadow: 0 4px 16px rgba(17, 24, 39, 0.05);
       position: relative;
       overflow: hidden;
+      margin-top: auto;
     }
-    .mini-setup::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0 0;
-      height: 5px;
-      background: linear-gradient(90deg, rgba(254, 215, 170, 0.65), rgba(191, 219, 254, 0.55), rgba(167, 243, 208, 0.55));
-    }
-    .mini-setup-bar {
+    .mini-setup-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 10.5px;
-      color: #6b7280;
+      font-size: 11px;
+      font-weight: 600;
+      color: #4b5563;
+      padding-bottom: 7px;
       margin-bottom: 10px;
-      font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+      border-bottom: 1px solid #f2f3f6;
     }
-    .mini-setup-row { display: flex; align-items: center; gap: 10px; }
+    .mini-setup-body {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
     .mini-setup-info { flex: 1; min-width: 0; }
-    .mini-setup-label {
+    .mini-setup-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 12px;
       font-weight: 600;
       color: #111114;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
       font-variant-numeric: tabular-nums;
     }
-    .mini-track { height: 5px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+    .mini-setup-top span:last-child { color: #6b7280; font-weight: 500; }
+    .mini-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
     .mini-fill {
       height: 100%;
       width: 84%;
       border-radius: 999px;
-      background: #2563eb;
-      transition: width 600ms var(--ease);
+      background: var(--blue);
+      transition: width 550ms var(--ease);
     }
 
-    @media (max-width: 900px) { .bento-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) {
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-card { min-height: auto; }
+    }
 
-    /* ── Section 3: Disciplined Dark Contrast Cloud Band (Concept 3) ─────── */
+    /* ── 4. Dark Contrast Band (#101115 full-bleed, 38.4% centered card) ─── */
     .cloud-band {
-      background: #0d0e11;
+      background: var(--dark-band);
       color: #f4f4f6;
       color-scheme: only dark;
-      padding: clamp(56px, 8vw, 84px) 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: clamp(36px, 3.6vw, 50px) 0;
     }
     .cloud-card {
-      max-width: 500px;
+      width: min(554px, 38.5vw);
+      max-width: calc(100% - 32px);
       margin-inline: auto;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-radius: 12px;
-      background: #14151a;
-      padding: clamp(24px, 4vw, 34px);
+      background: var(--dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 14px;
+      padding: clamp(22px, 2.2vw, 30px) clamp(20px, 2.2vw, 30px) clamp(20px, 2vw, 26px);
       text-align: center;
     }
-    .cloud-card-logo { margin: 0 auto 14px; width: 54px; height: 54px; object-fit: contain; }
+    .cloud-mascot {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 10px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+    }
     .cloud-card h2 {
       margin: 0;
-      font-size: clamp(19px, 2.4vw, 22px);
-      font-weight: 650;
+      font-size: clamp(18px, 1.55vw, 22px);
+      font-weight: 700;
       letter-spacing: -0.025em;
       color: #f4f4f6;
     }
-    .cloud-card-sub { margin: 5px 0 22px; font-size: 13px; color: #8f8fa0; }
-    .machine-list { display: grid; gap: 8px; text-align: left; }
+    .cloud-sub {
+      margin: 5px 0 22px;
+      font-size: 13px;
+      color: #8a8b99;
+    }
+    .machine-list {
+      display: grid;
+      gap: 10px;
+      text-align: left;
+    }
     .machine-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       padding: 11px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: #1a1b22;
+      border-radius: 9px;
+      background: var(--dark-row);
+      border: 1px solid rgba(255, 255, 255, 0.065);
       transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
+    }
+    .machine-row:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: #22232c;
+    }
+    .machine-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
       min-width: 0;
     }
-    .machine-row:hover { border-color: rgba(255, 255, 255, 0.22); background: #20222b; }
-    .machine-left { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
     .machine-name {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
       color: #f4f4f6;
-      font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      letter-spacing: -0.01em;
     }
-    .machine-state {
+    .machine-status {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-size: 12px;
-      color: #34d399;
+      color: #a1a3b2;
       white-space: nowrap;
     }
-    .machine-state.offline { color: #8f8fa0; }
-    .machine-state-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+    .status-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      background: #34d399;
+    }
+    .status-dot.offline { background: #6b7280; }
     .machine-btn {
       height: 30px;
-      padding: 0 12px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.06);
-      color: #f4f4f6;
+      padding: 0 13px;
+      border-radius: 7px;
+      background: var(--dark-btn);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: #e5e7eb;
       font-size: 12px;
       font-weight: 550;
-      white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+      white-space: nowrap;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
     }
-    .machine-btn:hover { background: #f4f4f6; color: #0b0c0e; border-color: #f4f4f6; }
-    .cloud-foot {
-      margin-top: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      font-size: 12.5px;
-      color: #9ca3af;
-    }
-    .cloud-foot a {
-      color: #e5e7eb;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      text-decoration-color: rgba(255, 255, 255, 0.25);
-    }
-    .cloud-foot a:hover { text-decoration-color: #ffffff; }
-    @media (max-width: 480px) {
-      .cloud-card { padding: 22px 16px; }
-      .machine-row { padding: 10px 11px; }
-      .machine-btn { padding: 0 10px; font-size: 11.5px; }
+    .machine-btn:hover {
+      background: #f4f4f6;
+      color: #111114;
+      border-color: #f4f4f6;
     }
 
-    /* ── Section 4: Poke.com x Devin Monumental Sunlit Footer (Exact Concept 3) ─ */
+    @media (max-width: 960px) {
+      .cloud-card { width: min(520px, calc(100% - 32px)); }
+    }
+
+    /* ── 5. Poke.com x Devin Sunlit Monumental Footer (Exact Concept 3!) ── */
     .site-footer {
       position: relative;
       background: var(--footer-bg);
-      border-top: 1px solid var(--footer-border);
-      padding-top: clamp(56px, 7vw, 84px);
+      padding-top: clamp(40px, 3.9vw, 54px);
       overflow: hidden;
     }
     .footer-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 28px;
+      gap: 24px;
       position: relative;
       z-index: 2;
     }
     .footer-col h3 {
-      margin: 0 0 14px;
-      font-size: 13.5px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-      color: var(--ink);
+      margin: 0 0 11px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #18181b;
     }
     .footer-col ul {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
-      gap: 9px;
-      font-size: 13px;
-      color: var(--muted);
+      gap: 8px;
+      font-size: 13.5px;
+      color: #6b6c75;
     }
     .footer-col a { transition: color 120ms var(--ease); }
-    .footer-col a:hover { color: var(--ink); }
+    .footer-col a:hover { color: #111114; }
 
     .made-by {
-      margin-top: clamp(36px, 5vw, 52px);
+      margin-top: clamp(22px, 2.4vw, 34px);
+      font-size: 13px;
+      font-weight: 450;
+      color: #7d7e87;
       position: relative;
       z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-    .made-by strong {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 600;
-      color: var(--ink-2);
     }
 
-    /* Full-width Monumental Debossed Letterpress Stage + Corner Peeking Mascot */
+    /* Exact Concept 3 monumental debossed NekoHub + oversized right-corner Neko Peek */
     .footer-monument {
       position: relative;
-      margin-top: clamp(18px, 3vw, 28px);
       width: 100%;
+      margin-top: clamp(10px, 1.3vw, 20px);
+      height: clamp(100px, 15.8vw, 228px);
       user-select: none;
       pointer-events: none;
     }
-    .monument-svg {
-      display: block;
-      width: min(var(--rail), 100%);
+    .monument-rail {
+      width: var(--rail);
+      max-width: calc(100% - 36px);
+      height: 100%;
       margin-inline: auto;
-      padding-inline: var(--gutter);
+      position: relative;
+    }
+    .monument-svg {
+      position: absolute;
+      left: -0.5%;
+      bottom: -15%;
+      width: 100%;
       height: auto;
       overflow: visible;
-      transform: translateY(11%);
-    }
-    .monument-text {
-      fill: var(--deboss-fill);
-      stroke: var(--deboss-stroke);
-      stroke-width: 1.6;
-      filter: url(#nekoDebossLight);
-    }
-    :root[data-theme="dark"] .monument-text,
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) .monument-text {
-      filter: url(#nekoDebossDark);
     }
     .monument-neko {
       position: absolute;
-      right: clamp(-24px, -1vw, 0px);
-      bottom: clamp(-42px, -3.5vw, -20px);
-      width: clamp(136px, 19vw, 250px);
-      height: clamp(136px, 19vw, 250px);
+      right: clamp(-88px, -5.6vw, -24px);
+      bottom: clamp(-174px, -11.8vw, -52px);
+      width: clamp(168px, 27.5vw, 396px);
+      height: clamp(168px, 27.5vw, 396px);
       object-fit: contain;
-      z-index: 4;
-      filter: drop-shadow(0 14px 28px rgba(17, 24, 39, 0.14));
+      z-index: 5;
+      filter: drop-shadow(0 8px 20px rgba(17, 24, 39, 0.14));
     }
 
     @media (max-width: 720px) {
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer-monument { height: 104px; }
       .monument-neko {
-        right: -14px;
-        bottom: -20px;
-        width: 108px;
-        height: 108px;
+        right: -28px;
+        bottom: -56px;
+        width: 148px;
+        height: 148px;
       }
     }
   </style>
@@ -950,30 +893,23 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
   <header class="site-header">
     <div class="rail header-inner">
       <a class="brand" href="/">
-        <img src="/neko-peek.png" width="28" height="28" alt="" />
+        <img src="/neko-peek.png" width="34" height="34" alt="" />
         <span>NekoHub</span>
       </a>
 
       <nav aria-label="Điều hướng chính">
         <ul class="nav-links">
-          <li><a href="#features" data-i18n="navFeatures">Tính năng</a></li>
+          <li><a href="#features">Tính năng</a></li>
           <li class="nav-dot" aria-hidden="true">·</li>
-          <li><a href="/download" data-i18n="navDownload">Tải xuống</a></li>
+          <li><a href="/download">Tải xuống</a></li>
           <li class="nav-dot" aria-hidden="true">·</li>
-          <li><a href="/app" id="navPortalLink" data-i18n="navSignIn">Đăng nhập</a></li>
+          <li><a href="/app" id="navPortalLink">Đăng nhập</a></li>
         </ul>
       </nav>
 
-      <div class="header-actions">
-        <button type="button" class="icon-btn" id="langBtn" aria-label="Đổi ngôn ngữ">VI</button>
-        <button type="button" class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng tối">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
-          </svg>
-        </button>
-        <a class="btn btn-sm btn-primary header-cta-desktop" id="headerCta" href="/dl/setup" data-i18n="ctaWindows">Tải cho Windows</a>
-        <button type="button" class="icon-btn mobile-menu-btn" popovertarget="mobile-nav" aria-label="Mở menu">
+      <div class="header-right">
+        <a class="btn btn-primary btn-header" id="headerCta" href="/dl/setup">Tải cho Windows</a>
+        <button type="button" class="mobile-menu-btn" popovertarget="mobile-nav" aria-label="Mở menu">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16"></path>
           </svg>
@@ -983,184 +919,186 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
 
     <nav id="mobile-nav" popover="auto" aria-label="Menu di động">
       <ul>
-        <li><a href="#features" data-i18n="navFeatures">Tính năng</a></li>
-        <li><a href="/download" data-i18n="navDownload">Tải xuống</a></li>
-        <li><a href="/app" data-i18n="navSignIn">Đăng nhập Cloud</a></li>
+        <li><a href="#features">Tính năng</a></li>
+        <li><a href="/download">Tải xuống</a></li>
+        <li><a href="/app">Đăng nhập</a></li>
       </ul>
     </nav>
   </header>
 
   <main>
-    <!-- ── Section 1: Pure White Hero + Floating Desktop & iPhone (Concept 3) ── -->
+    <!-- ── Section 1: Pure White Hero + Floating Desktop & iPhone ──────── -->
     <section class="hero">
       <div class="rail">
-        <h1 data-i18n="heroTitle">Điều khiển AI trên<br />máy tính từ điện thoại</h1>
-        <p class="hero-sub" data-i18n="heroSub">
-          Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC.
-        </p>
-
-        <div class="hero-cta-wrap">
-          <a class="btn btn-lg btn-primary" id="heroPrimaryCta" href="/dl/setup">
+        <h1>Điều khiển AI trên<br />máy tính từ điện thoại</h1>
+        <p class="hero-sub">Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC</p>
+        <div class="hero-cta-row">
+          <a class="btn btn-primary btn-hero" id="heroPrimaryCta" href="/dl/setup">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M3 5.5 10.8 4.4v7.2H3V5.5Zm8.9-1.25L21 3v8.6h-9.1V4.25ZM3 12.6h7.8v7.1L3 18.6v-6Zm8.9 0H21V21l-9.1-1.3V12.6Z"/>
             </svg>
-            <span id="heroPrimaryLabel" data-i18n="ctaWindows">Tải cho Windows</span>
+            <span id="heroPrimaryLabel">Tải cho Windows</span>
           </a>
-          <div class="hero-secondary-link">
-            <span data-i18n="heroMeta">macOS · Linux · iPhone</span>
-            <span>·</span>
-            <a href="/app" data-i18n="ctaPortal">Mở cổng Cloud →</a>
+        </div>
+      </div>
+
+      <!-- Compact 50.65% floating Desktop + iPhone resting flush on bottom seam -->
+      <div class="hero-devices">
+        <div class="desk-win">
+          <div class="desk-top">
+            <div class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="desk-top-title">NekoHub Desktop</span>
+            <span></span>
+          </div>
+          <div class="desk-split">
+            <aside class="desk-sidebar" aria-label="AI Harnesses">
+              <div>
+                <div class="desk-side-head">
+                  <span>NekoHub</span>
+                  <span style="color:#9ca3af;">+</span>
+                </div>
+                <div class="desk-side-sub">Harness</div>
+                <div class="desk-side-list">
+                  <button type="button" class="desk-nav-row" data-harness="antigravity" data-active="true">
+                    <span class="desk-nav-dot"></span><span>Antigravity</span>
+                  </button>
+                  <button type="button" class="desk-nav-row" data-harness="claude" data-active="false">
+                    <span class="desk-nav-dot"></span><span>Claude Code</span>
+                  </button>
+                  <button type="button" class="desk-nav-row" data-harness="codex" data-active="false">
+                    <span class="desk-nav-dot"></span><span>Codex</span>
+                  </button>
+                  <button type="button" class="desk-nav-row" data-harness="opencode" data-active="false">
+                    <span class="desk-nav-dot"></span><span>OpenCode</span>
+                  </button>
+                </div>
+              </div>
+              <div class="desk-side-bottom">
+                <span>Cài đặt</span>
+                <span>Trợ giúp</span>
+              </div>
+            </aside>
+
+            <div class="desk-chat">
+              <div class="desk-chat-head">
+                <div>
+                  <strong id="deskAgentName">NekoHub Desktop</strong>
+                  <span style="margin-left:6px;" id="deskModelTag">Gemini 4 Neon · Sâu</span>
+                </div>
+                <span id="deskSyncState">● Trực tuyến</span>
+              </div>
+
+              <div class="desk-bubbles">
+                <div class="desk-user-msg" id="deskUserMsg">
+                  Kiểm tra lại xác thực phiên trên máy chủ và chạy toàn bộ kiểm thử tự động giúp mình nhé.
+                </div>
+                <div class="desk-bot-msg">
+                  <div class="desk-bot-head">
+                    <img src="/neko-peek.png" width="16" height="16" alt="" />
+                    <span>NekoHub Desktop</span>
+                  </div>
+                  <div id="deskBotIntro">Đã kiểm tra luồng xác thực và chuẩn bị chạy bộ kiểm thử:</div>
+                  <ol class="desk-bot-steps" id="deskBotSteps">
+                    <li>Cập nhật xác minh token cục bộ (+42 -8)</li>
+                    <li>Chạy kiểm thử tích hợp trên máy tính của bạn</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="desk-input-bar">
+                <span>Nhập tin nhắn...</span>
+                <span class="desk-send-dot" aria-hidden="true">↑</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="hero-devices-wrap">
-          <div class="devices-stage">
-            <!-- Floating Desktop Window -->
-            <div class="desk-win">
-              <div class="desk-bar">
-                <div class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                <div class="desk-title">
-                  <img src="/neko-peek.png" width="16" height="16" alt="" />
-                  <span>NekoHub Desktop</span>
-                </div>
-                <span class="desk-status">
-                  <span class="dot-live" aria-hidden="true"></span>
-                  <span id="deskStatusText">Đang chờ duyệt</span>
-                </span>
-              </div>
-              <div class="desk-body">
-                <aside class="desk-side" aria-label="Danh sách Harness">
-                  <div class="desk-side-group">
-                    <span class="desk-side-lbl">Harness</span>
-                    <div class="desk-item active"><span>Antigravity</span><span>●</span></div>
-                    <div class="desk-item"><span>Claude Code</span></div>
-                    <div class="desk-item"><span>Codex</span></div>
-                    <div class="desk-item"><span>OpenCode</span></div>
-                    <div class="desk-item"><span>Neko Core</span></div>
-                  </div>
-                  <div class="desk-side-foot">
-                    <span class="dot-live" style="color:var(--ok);"></span>
-                    <span>desktop-pllo4hg</span>
-                  </div>
-                </aside>
-                <div class="desk-main">
-                  <div class="desk-chat-flow">
-                    <div class="desk-user-bubble" id="deskPrompt">
-                      Kiểm tra lại xác thực phiên và chạy bộ test auth.spec.ts
-                    </div>
-                    <div class="desk-ai-reply">
-                      <div class="desk-ai-head">
-                        <img src="/neko-peek.png" width="16" height="16" alt="" />
-                        <span id="deskFileTitle">src/auth/verify.ts</span>
-                      </div>
-                      <div class="code-box">
-                        <span class="code-line del">- async function verify(token: string) {</span>
-                        <span class="code-line add">+ async function verify(token: string) {</span>
-                        <span class="code-line">    if (!token) return false;</span>
-                        <span class="code-line add">+   return await relay.verify(token);</span>
-                        <span class="code-line">  }</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="desk-composer">
-                    <span class="model-chip" id="deskModelChip">Gemini 4 Neon · Sâu</span>
-                    <span id="deskRightHint">Toàn quyền (Turbo)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div class="hero-connector" aria-hidden="true"></div>
 
-            <!-- Whisper-thin dotted connector -->
-            <div class="connector-dot-line" aria-hidden="true"></div>
-
-            <!-- Floating Sleek iPhone -->
-            <div class="phone-frame">
-              <div>
-                <div class="phone-notch" aria-hidden="true"></div>
-                <div class="phone-head">
-                  <span class="phone-head-l">
-                    <img src="/neko-peek.png" width="16" height="16" alt="" />
-                    <span>Antigravity</span>
-                  </span>
-                  <span style="font-size:10.5px;color:var(--ok);">● Online</span>
-                </div>
-              </div>
-
-              <div class="phone-msg" id="phoneMsg">
-                Đã sửa xong lỗi xác thực và cập nhật bộ kiểm thử.
-              </div>
-
-              <div class="phone-approval">
-                <span class="phone-approval-title" id="phoneCardTitle">Duyệt chạy kiểm thử</span>
-                <div class="phone-approval-cmd" id="phoneCardCmd">pnpm test -- auth.spec.ts</div>
-                <button type="button" class="phone-approve-btn" id="phoneActionBtn" data-approved="false">
-                  Cho phép
-                </button>
-              </div>
-
-              <div class="phone-pill">
-                <span id="phoneModelPill">Gemini 4 Neon · Sâu</span>
-                <span>↑</span>
-              </div>
-            </div>
+        <div class="phone-win">
+          <div class="phone-status-bar">
+            <span>9:41</span>
+            <div class="phone-island" aria-hidden="true"></div>
+            <span class="phone-signal">5G 100</span>
+          </div>
+          <div class="phone-nav">
+            <span>‹ Phiên</span>
+            <span id="phoneTopTitle">Antigravity</span>
+            <span>•••</span>
           </div>
 
-          <div class="scene-switcher" role="tablist" aria-label="Chuyển tình huống tương tác">
-            <button type="button" class="stage-tab" role="tab" aria-selected="true" data-scene="approve" data-i18n="tabApprove">1. Duyệt lệnh 1 chạm</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="models" data-i18n="tabModels">2. Đổi mô hình AI</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="sync" data-i18n="tabSync">3. Đồng bộ trực tiếp</button>
+          <div class="phone-agent-row">
+            <img src="/neko-peek.png" width="15" height="15" alt="" />
+            <span id="phoneAgentLbl">Antigravity</span>
+          </div>
+          <div class="phone-bubble" id="phoneMsg1">
+            Đã cập nhật xác thực phiên. Cần bạn duyệt lệnh chạy kiểm thử trên PC.
+          </div>
+
+          <div class="phone-agent-row">
+            <img src="/neko-peek.png" width="15" height="15" alt="" />
+            <span>NekoHub Desktop</span>
+          </div>
+          <div class="phone-bubble dark-reply">
+            <div id="phoneMsg2" style="margin-bottom:6px;">
+              <strong>pnpm test -- auth.spec.ts</strong><br />
+              Đồng bộ trực tiếp từ desktop-pllo4hg.
+            </div>
+            <button type="button" class="phone-action-chip" id="phoneActionBtn" data-approved="false">
+              Cho phép chạy
+            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Section 2: Full-Bleed Subtle Band + 3 Crisp White Bento Cards ── -->
+    <!-- ── Section 2: 3-Column Bento on Pure White (#F9F9FB cards) ─────── -->
     <section class="bento-section" id="features">
       <div class="rail">
         <div class="bento-grid">
           <article class="bento-card">
             <div>
-              <h2 data-i18n="b1Title">Cục bộ 100%</h2>
-              <p data-i18n="b1Sub">Dữ liệu không qua cloud</p>
+              <h2>Cục bộ 100%</h2>
+              <p>Dữ liệu không qua cloud</p>
             </div>
-            <div class="flow-diagram" aria-label="Kiến trúc Zero-Trust">
-              <span class="flow-node">PC</span>
-              <span class="flow-arrow">↔</span>
-              <span class="flow-node">Relay</span>
-              <span class="flow-arrow">↔</span>
-              <span class="flow-node">iPhone</span>
-            </div>
-          </article>
-
-          <article class="bento-card">
-            <div>
-              <h2 data-i18n="b2Title">Đa Harness</h2>
-              <p data-i18n="b2Sub">Hỗ trợ nhiều mô hình</p>
-            </div>
-            <div class="harness-pills">
-              <span class="harness-pill">Antigravity</span>
-              <span class="harness-pill">Claude Code</span>
-              <span class="harness-pill">Codex</span>
-              <span class="harness-pill">OpenCode</span>
-              <span class="harness-pill">Neko Core</span>
+            <div class="flow-row" aria-label="PC kết nối Relay tới iPhone">
+              <span class="flow-pill">PC</span>
+              <span class="flow-arrow" aria-hidden="true">↔</span>
+              <span class="flow-pill">Relay</span>
+              <span class="flow-arrow" aria-hidden="true">↔</span>
+              <span class="flow-pill">iPhone</span>
             </div>
           </article>
 
           <article class="bento-card">
             <div>
-              <h2 data-i18n="b3Title">Cài ẩn 1 chạm</h2>
-              <p data-i18n="b3Sub">Nhanh chóng &amp; bảo mật</p>
+              <h2>Đa Harness</h2>
+              <p>Hỗ trợ nhiều mô hình</p>
             </div>
-            <div class="mini-setup" aria-label="Minh họa bộ cài NekoHubSetup.exe">
-              <div class="mini-setup-bar">
+            <div class="harness-wrap">
+              <span class="harness-chip">Antigravity</span>
+              <span class="harness-chip">Claude Code</span>
+              <span class="harness-chip">Codex</span>
+              <span class="harness-chip">OpenCode</span>
+              <span class="harness-chip">Neko Core</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <h2>Cài ẩn 1 chạm</h2>
+              <p>Nhanh chóng &amp; bảo mật</p>
+            </div>
+            <div class="mini-setup" aria-label="Cửa sổ cài đặt NekoHubSetup.exe">
+              <div class="mini-setup-head">
                 <span>NekoHubSetup.exe</span>
-                <span>×</span>
+                <span aria-hidden="true">×</span>
               </div>
-              <div class="mini-setup-row">
-                <img src="/neko-peek.png" width="34" height="34" alt="" />
+              <div class="mini-setup-body">
+                <img src="/neko-peek.png" width="38" height="38" alt="" />
                 <div class="mini-setup-info">
-                  <div class="mini-setup-label">
-                    <span id="miniSetupText" data-i18n="setupInstalling">Đang cài đặt...</span>
+                  <div class="mini-setup-top">
+                    <span id="miniSetupText">Đang cài đặt...</span>
                     <span id="miniSetupPct">84%</span>
                   </div>
                   <div class="mini-track">
@@ -1174,420 +1112,200 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
       </div>
     </section>
 
-    <!-- ── Section 3: Disciplined Dark Contrast Cloud Band ──────────────── -->
+    <!-- ── Section 3: Dark Contrast Band (#101115 + 38.4% Card) ────────── -->
     <section class="cloud-band" id="cloud">
-      <div class="rail">
-        <div class="cloud-card">
-          <img class="cloud-card-logo" src="/neko-peek.png" width="54" height="54" alt="NekoHub" />
-          <h2 data-i18n="cloudTitle">Chào mừng đến với NekoHub</h2>
-          <p class="cloud-card-sub" id="cloudSub" data-i18n="cloudSub">Thiết bị đang kết nối</p>
+      <div class="cloud-card">
+        <img class="cloud-mascot" src="/neko-peek.png" width="58" height="58" alt="NekoHub" />
+        <h2>Chào mừng đến với NekoHub</h2>
+        <p class="cloud-sub" id="cloudSub">Thiết bị đang kết nối</p>
 
-          <div class="machine-list" id="machineList">
-            <div class="machine-row">
-              <div class="machine-left">
-                <span class="machine-name">desktop-pllo4hg</span>
-                <span class="machine-state">
-                  <span class="machine-state-dot" aria-hidden="true"></span>
-                  <span data-i18n="online">Trực tuyến</span>
-                </span>
-              </div>
-              <a class="machine-btn" href="/app" data-i18n="openWorkspace">Mở Workspace</a>
+        <div class="machine-list" id="machineList">
+          <div class="machine-row">
+            <div class="machine-left">
+              <span class="machine-name">desktop-pllo4hg</span>
+              <span class="machine-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Trực tuyến</span>
+              </span>
             </div>
-            <div class="machine-row">
-              <div class="machine-left">
-                <span class="machine-name">macbook-pro</span>
-                <span class="machine-state">
-                  <span class="machine-state-dot" aria-hidden="true"></span>
-                  <span data-i18n="online">Trực tuyến</span>
-                </span>
-              </div>
-              <a class="machine-btn" href="/app" data-i18n="openWorkspace">Mở Workspace</a>
-            </div>
+            <a class="machine-btn" href="/app">Mở Workspace</a>
           </div>
-
-          <div class="cloud-foot">
-            <a href="/app" id="cloudLoginLink" data-i18n="cloudCta">Đăng nhập vào máy của bạn →</a>
-            <a href="/download" data-i18n="cloudDlLink">Tải cho mọi hệ điều hành</a>
+          <div class="machine-row">
+            <div class="machine-left">
+              <span class="machine-name">macbook-pro</span>
+              <span class="machine-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Trực tuyến</span>
+              </span>
+            </div>
+            <a class="machine-btn" href="/app">Mở Workspace</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ── Section 4: Poke.com x Devin Monumental Sunlit Footer (Exact Concept 3) ─ -->
+  <!-- ── Section 4: Sunlit Editorial Footer + Full-Height Debossed NekoHub ─ -->
   <footer class="site-footer">
     <div class="rail">
       <div class="footer-grid">
         <div class="footer-col">
-          <h3 data-i18n="fProduct">Sản phẩm</h3>
+          <h3>Sản phẩm</h3>
           <ul>
-            <li><a href="#features" data-i18n="navFeatures">Tính năng</a></li>
-            <li><a href="/download" data-i18n="navDownload">Tải xuống</a></li>
-            <li><a href="/app" data-i18n="navSignIn">Đăng nhập</a></li>
+            <li><a href="#features">Tính năng</a></li>
+            <li><a href="/download">Tải xuống</a></li>
+            <li><a href="/app">Đăng nhập</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h3 data-i18n="navDownload">Tải xuống</h3>
+          <h3>Tải xuống</h3>
           <ul>
-            <li><a href="/dl/setup">Windows (.exe)</a></li>
-            <li><a href="/download#macos">macOS · Linux</a></li>
-            <li><a href="/download#ios">iPhone (.ipa)</a></li>
+            <li><a href="/download">Tải xuống</a></li>
+            <li><a href="/app">Đăng nhập</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h3 data-i18n="fResources">Tài nguyên</h3>
+          <h3>Tài nguyên</h3>
           <ul>
-            <li><a href="/download" data-i18n="fInstallGuide">Tài liệu &amp; Hướng dẫn</a></li>
-            <li><a href="https://github.com/meiiie/neko-hub" target="_blank" rel="noopener">GitHub</a></li>
-            <li><a href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noopener" data-i18n="fReleases">Phiên bản phát hành</a></li>
+            <li><a href="/download">Tài liệu</a></li>
+            <li><a href="/download">Hướng dẫn</a></li>
+            <li><a href="https://github.com/meiiie/neko-hub" target="_blank" rel="noopener">Cộng đồng</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h3>Neko Core</h3>
           <ul>
-            <li><a href="/app" data-i18n="fPortal">Cổng Cloud</a></li>
-            <li><a href="/download" data-i18n="fCliOption">Cài qua CLI</a></li>
+            <li><a href="https://github.com/meiiie/neko-hub/releases" target="_blank" rel="noopener">Blog</a></li>
+            <li><a href="/app">Liên hệ</a></li>
           </ul>
         </div>
       </div>
 
-      <div class="made-by">
-        <span>made by</span>
-        <strong>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 10.6c-4.7 0-8.6 2.8-8.6 6.4 0 2.6 2.4 4.8 8.6 4.8s8.6-2.2 8.6-4.8c0-3.6-3.9-6.4-8.6-6.4Zm-4.9-5.8c-.4 0-.7.3-.8.7L5.6 10c1.7-1.1 3.9-1.7 6.4-1.7s4.7.6 6.4 1.7l-.7-4.5c-.1-.4-.4-.7-.8-.7-.3 0-.6.1-.8.3l-2.3 2c-.6-.1-1.2-.2-1.8-.2s-1.2.1-1.8.2l-2.3-2c-.2-.2-.5-.3-.8-.3Z"/>
-          </svg>
-          <span>Neko Core</span>
-        </strong>
-      </div>
+      <div class="made-by">made by Neko Core</div>
     </div>
 
-    <!-- Full-bleed sculpted letterpress NekoHub + oversized corner Neko Peek mascot -->
     <div class="footer-monument" aria-hidden="true">
-      <svg class="monument-svg" viewBox="0 0 1120 236" preserveAspectRatio="xMinYMax meet">
-        <defs>
-          <filter id="nekoDebossLight" x="-4%" y="-10%" width="108%" height="125%">
-            <feDropShadow dx="0" dy="2" stdDeviation="0.5" flood-color="#ffffff" flood-opacity="0.9" />
-            <feDropShadow dx="0" dy="-1.5" stdDeviation="1.1" flood-color="#111114" flood-opacity="0.085" />
-          </filter>
-          <filter id="nekoDebossDark" x="-4%" y="-10%" width="108%" height="125%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="0.6" flood-color="#ffffff" flood-opacity="0.05" />
-            <feDropShadow dx="0" dy="-2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.65" />
-          </filter>
-        </defs>
-        <text
-          class="monument-text"
-          x="0"
-          y="214"
-          font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-          font-size="226"
-          font-weight="750"
-          letter-spacing="-10"
-        >NekoHub</text>
-      </svg>
-      <img class="monument-neko" src="/neko-peek.png" width="250" height="250" alt="" />
+      <div class="monument-rail">
+        <svg class="monument-svg" viewBox="0 0 1120 264" preserveAspectRatio="xMinYMax meet">
+          <defs>
+            <filter id="nekoLetterpress" x="-3%" y="-10%" width="106%" height="125%">
+              <feDropShadow dx="0" dy="2.2" stdDeviation="0.5" flood-color="#ffffff" flood-opacity="0.95" />
+              <feDropShadow dx="0" dy="-1.8" stdDeviation="1.2" flood-color="#111114" flood-opacity="0.11" />
+            </filter>
+          </defs>
+          <text
+            x="0"
+            y="246"
+            font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+            font-size="252"
+            font-weight="700"
+            letter-spacing="-7"
+            fill="var(--deboss-fill)"
+            stroke="var(--deboss-stroke)"
+            stroke-width="1.6"
+            filter="url(#nekoLetterpress)"
+          >NekoHub</text>
+        </svg>
+      </div>
+      <img class="monument-neko" src="/neko-peek.png" width="396" height="396" alt="" />
     </div>
   </footer>
 
   <script nonce="${safeNonce}">
     (function () {
       var ORIGIN = "${safeOrigin}";
-      var COPY = {
-        vi: {
-          navFeatures: "Tính năng",
-          navDownload: "Tải xuống",
-          navSignIn: "Đăng nhập",
-          navPortalAuthed: "Mở Cloud →",
-          heroTitle: "Điều khiển AI trên<br />máy tính từ điện thoại",
-          heroSub: "Kết nối an toàn, mượt mà và trực tiếp từ iPhone của bạn đến PC.",
-          ctaWindows: "Tải cho Windows",
-          ctaMac: "Tải cho macOS",
-          ctaLinux: "Tải cho Linux",
-          ctaIos: "Mở trên iPhone",
-          ctaPortal: "Mở cổng Cloud →",
-          heroMeta: "macOS · Linux · iPhone",
-          tabApprove: "1. Duyệt lệnh 1 chạm",
-          tabModels: "2. Đổi mô hình AI",
-          tabSync: "3. Đồng bộ trực tiếp",
-          b1Title: "Cục bộ 100%",
-          b1Sub: "Dữ liệu không qua cloud",
-          b2Title: "Đa Harness",
-          b2Sub: "Hỗ trợ nhiều mô hình",
-          b3Title: "Cài ẩn 1 chạm",
-          b3Sub: "Nhanh chóng & bảo mật",
-          setupInstalling: "Đang cài đặt...",
-          setupDone: "Đã sẵn sàng",
-          cloudTitle: "Chào mừng đến với NekoHub",
-          cloudSub: "Thiết bị đang kết nối",
-          cloudSubLive: "Máy tính đã ghép với tài khoản của bạn",
-          online: "Trực tuyến",
-          offline: "Ngoại tuyến",
-          openWorkspace: "Mở Workspace",
-          cloudCta: "Đăng nhập vào máy của bạn →",
-          cloudCtaAuthed: "Quản lý tất cả máy tính →",
-          cloudDlLink: "Tải cho mọi hệ điều hành",
-          fProduct: "Sản phẩm",
-          fPortal: "Cổng Cloud",
-          fResources: "Tài nguyên",
-          fInstallGuide: "Tài liệu & Hướng dẫn",
-          fReleases: "Phiên bản phát hành",
-          fCliOption: "Cài qua CLI",
+
+      // OS-aware CTA
+      var ua = navigator.userAgent || '';
+      var ctaLabel = 'Tải cho Windows';
+      var ctaHref = '/dl/setup';
+      if (/iPhone|iPad|iPod/i.test(ua)) { ctaLabel = 'Mở trên iPhone'; ctaHref = '/app'; }
+      else if (/Macintosh|Mac OS X/i.test(ua)) { ctaLabel = 'Tải cho macOS'; ctaHref = '/download#macos'; }
+      else if (/Linux/i.test(ua) && !/Android/i.test(ua)) { ctaLabel = 'Tải cho Linux'; ctaHref = '/download#linux'; }
+      var hc = document.getElementById('headerCta');
+      var hpc = document.getElementById('heroPrimaryCta');
+      var hpl = document.getElementById('heroPrimaryLabel');
+      if (hc) { hc.textContent = ctaLabel; hc.setAttribute('href', ctaHref); }
+      if (hpc) hpc.setAttribute('href', ctaHref);
+      if (hpl) hpl.textContent = ctaLabel;
+
+      // Interactive Harness switching directly inside the Desktop sidebar
+      var HARNESS_SCENES = {
+        antigravity: {
+          title: 'Antigravity',
+          model: 'Gemini 4 Neon · Sâu',
+          prompt: 'Kiểm tra lại xác thực phiên trên máy chủ và chạy toàn bộ kiểm thử tự động giúp mình nhé.',
+          intro: 'Đã kiểm tra luồng xác thực và chuẩn bị chạy bộ kiểm thử:',
+          steps: ['Cập nhật xác minh token cục bộ (+42 -8)', 'Chạy kiểm thử tích hợp trên máy tính của bạn'],
+          p1: 'Đã cập nhật xác thực phiên. Cần bạn duyệt lệnh chạy kiểm thử trên PC.',
+          cmd: 'pnpm test -- auth.spec.ts'
         },
-        en: {
-          navFeatures: "Features",
-          navDownload: "Download",
-          navSignIn: "Sign in",
-          navPortalAuthed: "Open Cloud →",
-          heroTitle: "Control AI on your<br />computer from your phone",
-          heroSub: "Secure, smooth, direct sync from your iPhone to your PC.",
-          ctaWindows: "Download for Windows",
-          ctaMac: "Download for macOS",
-          ctaLinux: "Download for Linux",
-          ctaIos: "Open on iPhone",
-          ctaPortal: "Open Cloud Portal →",
-          heroMeta: "macOS · Linux · iPhone",
-          tabApprove: "1. 1-Tap Approval",
-          tabModels: "2. Switch AI Models",
-          tabSync: "3. Live Sync",
-          b1Title: "100% Local",
-          b1Sub: "Code never leaves your PC",
-          b2Title: "Multi-Harness",
-          b2Sub: "Every AI coding agent unified",
-          b3Title: "1-Click Silent Setup",
-          b3Sub: "Chrome-fast & secure",
-          setupInstalling: "Installing...",
-          setupDone: "Ready",
-          cloudTitle: "Welcome to NekoHub",
-          cloudSub: "Connected devices",
-          cloudSubLive: "Computers linked to your account",
-          online: "Online",
-          offline: "Offline",
-          openWorkspace: "Open Workspace",
-          cloudCta: "Sign in to your computers →",
-          cloudCtaAuthed: "Manage all computers →",
-          cloudDlLink: "All platform downloads",
-          fProduct: "Product",
-          fPortal: "Cloud Portal",
-          fResources: "Resources",
-          fInstallGuide: "Docs & Guide",
-          fReleases: "Releases",
-          fCliOption: "CLI installer",
+        claude: {
+          title: 'Claude Code',
+          model: 'Claude Opus 4.6',
+          prompt: 'Rà soát toàn bộ module đồng bộ Rust và viết thêm unit test chống lặp phản hồi.',
+          intro: 'Đã hoàn tất phân tích concurrency trong gravity-core:',
+          steps: ['Thêm bộ đối chiếu đa bước live_item_covered_by_disk', 'Chạy cargo test --workspace (23/23 pass)'],
+          p1: 'Claude Code đã vá xong sync.rs và chờ bạn duyệt chạy test.',
+          cmd: 'cargo test --workspace'
+        },
+        codex: {
+          title: 'Codex',
+          model: 'GPT-5.3 Codex',
+          prompt: 'Tối ưu tốc độ build release-fast và đóng gói bộ cài NekoHubSetup.exe.',
+          intro: 'Đã tối ưu cấu hình biên dịch và kiểm tra kích thước nhị phân:',
+          steps: ['Biên dịch NekoHubSetup.exe GDI+ (333 KB)', 'Xác nhận thanh tiến trình đơn điệu 0% → 100%'],
+          p1: 'Codex đã build xong NekoHubSetup.exe và sẵn sàng kiểm chứng.',
+          cmd: 'cargo build --release -p gravity-setup'
+        },
+        opencode: {
+          title: 'OpenCode',
+          model: 'OpenCode Local',
+          prompt: 'Quét các file cấu hình và kiểm tra trạng thái cổng cục bộ 7420.',
+          intro: 'Đã rà soát trạng thái dịch vụ nền trên máy tính:',
+          steps: ['Cổng cục bộ 127.0.0.1:7420 trả về HTTP 200', 'Đường hầm Cloudflare hoạt động ổn định'],
+          p1: 'OpenCode xác nhận toàn bộ dịch vụ đang chạy ổn định.',
+          cmd: 'nekohub status'
         }
       };
 
-      var SCENES = {
-        approve: {
-          vi: {
-            prompt: "Kiểm tra lại xác thực phiên và chạy bộ test auth.spec.ts",
-            file: "src/auth/verify.ts",
-            status: "Đang chờ duyệt",
-            model: "Gemini 4 Neon · Sâu",
-            hint: "Toàn quyền (Turbo)",
-            msg: "Đã sửa xong lỗi xác thực và cập nhật bộ kiểm thử.",
-            cardTitle: "Duyệt chạy kiểm thử",
-            cardCmd: "pnpm test -- auth.spec.ts",
-            btn: "Cho phép",
-            btnDone: "✓ Đã duyệt · Đang chạy",
-            statusDone: "Đã duyệt từ iPhone",
-          },
-          en: {
-            prompt: "Audit session verification and run auth.spec.ts",
-            file: "src/auth/verify.ts",
-            status: "Awaiting approval",
-            model: "Gemini 4 Neon · Deep",
-            hint: "Turbo Mode",
-            msg: "Fixed the session check and updated the test suite.",
-            cardTitle: "Approve test run",
-            cardCmd: "pnpm test -- auth.spec.ts",
-            btn: "Allow",
-            btnDone: "✓ Approved · Running",
-            statusDone: "Approved from iPhone",
-          }
-        },
-        models: {
-          vi: {
-            prompt: "Đổi sang Claude Opus 4.6 để rà soát kiến trúc Rust",
-            file: "crates/gravity-core/src/sync.rs",
-            status: "Đang đồng bộ",
-            model: "Claude Opus 4.6 · Cao",
-            hint: "Đổi trực tiếp 2 chiều",
-            msg: "Đã chuyển sang Claude Opus 4.6 trên cả máy tính và iPhone.",
-            cardTitle: "Mô hình đang hoạt động",
-            cardCmd: "Antigravity · Claude Code · Codex",
-            btn: "Đổi sang Gemini 4 Neon",
-            btnDone: "✓ Đã đổi sang Gemini 4 Neon",
-            statusDone: "Đã đồng bộ mô hình",
-          },
-          en: {
-            prompt: "Switch to Claude Opus 4.6 to audit Rust concurrency",
-            file: "crates/gravity-core/src/sync.rs",
-            status: "Live synced",
-            model: "Claude Opus 4.6 · High",
-            hint: "2-way live switch",
-            msg: "Switched to Claude Opus 4.6 on both Desktop and iPhone.",
-            cardTitle: "Active model & harness",
-            cardCmd: "Antigravity · Claude Code · Codex",
-            btn: "Switch to Gemini 4 Neon",
-            btnDone: "✓ Switched to Gemini 4 Neon",
-            statusDone: "Model synced live",
-          }
-        },
-        sync: {
-          vi: {
-            prompt: "Build bản phát hành và tự báo về iPhone khi xong",
-            file: "apps/relay/src/index.ts",
-            status: "Trực tuyến · 18ms",
-            model: "Gemini 4 Neon · Sâu",
-            hint: "Khớp từng dòng chữ",
-            msg: "Tác vụ nền trên PC đã build xong — sẵn sàng phát hành.",
-            cardTitle: "Tiến trình nền trên PC",
-            cardCmd: "cargo build --release (2/2 xong)",
-            btn: "Gửi lệnh tiếp theo",
-            btnDone: "✓ Đã gửi thẳng vào Desktop",
-            statusDone: "Đã nhận lệnh từ iPhone",
-          },
-          en: {
-            prompt: "Build release binary and ping my iPhone when ready",
-            file: "apps/relay/src/index.ts",
-            status: "Live · 18ms",
-            model: "Gemini 4 Neon · Deep",
-            hint: "Token-level sync",
-            msg: "Background build finished on your PC — ready to ship.",
-            cardTitle: "PC background task",
-            cardCmd: "cargo build --release (2/2 passed)",
-            btn: "Send follow-up",
-            btnDone: "✓ Delivered straight to Desktop",
-            statusDone: "Prompt synced to PC",
-          }
-        }
-      };
-
-      var lang = document.documentElement.lang === 'en' ? 'en' : 'vi';
-      var activeScene = 'approve';
-      var authed = false;
-
-      function detectOs() {
-        var ua = navigator.userAgent || '';
-        if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-        if (/Mac OS X/i.test(ua)) return 'macos';
-        if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
-        return 'windows';
-      }
-      var os = detectOs();
-
-      function applyOsCta() {
-        var dict = COPY[lang];
-        var label = dict.ctaWindows;
-        var href = '/dl/setup';
-        if (os === 'macos') { label = dict.ctaMac; href = '/download#macos'; }
-        else if (os === 'linux') { label = dict.ctaLinux; href = '/download#linux'; }
-        else if (os === 'ios') { label = dict.ctaIos; href = '/app'; }
-        var heroCta = document.getElementById('heroPrimaryCta');
-        var heroLbl = document.getElementById('heroPrimaryLabel');
-        var headCta = document.getElementById('headerCta');
-        if (heroCta) heroCta.setAttribute('href', href);
-        if (heroLbl) heroLbl.textContent = label;
-        if (headCta) {
-          headCta.setAttribute('href', href);
-          headCta.textContent = label;
-        }
-      }
-
-      function renderScene(name) {
-        activeScene = name;
-        var s = SCENES[name][lang];
-        document.querySelectorAll('.stage-tab').forEach(function (t) {
-          t.setAttribute('aria-selected', t.getAttribute('data-scene') === name ? 'true' : 'false');
-        });
-        document.getElementById('deskPrompt').textContent = s.prompt;
-        document.getElementById('deskFileTitle').textContent = s.file;
-        document.getElementById('deskStatusText').textContent = s.status;
-        document.getElementById('deskModelChip').textContent = s.model;
-        document.getElementById('deskRightHint').textContent = s.hint;
-        document.getElementById('phoneMsg').textContent = s.msg;
-        document.getElementById('phoneCardTitle').textContent = s.cardTitle;
-        document.getElementById('phoneCardCmd').textContent = s.cardCmd;
-        document.getElementById('phoneModelPill').textContent = s.model;
-        var btn = document.getElementById('phoneActionBtn');
-        btn.setAttribute('data-approved', 'false');
-        btn.textContent = s.btn;
-      }
-
-      function applyLanguage() {
-        var dict = COPY[lang];
-        document.documentElement.lang = lang;
-        document.getElementById('langBtn').textContent = lang.toUpperCase();
-        document.querySelectorAll('[data-i18n]').forEach(function (el) {
-          var key = el.getAttribute('data-i18n');
-          if (!key || !(key in dict)) return;
-          if (key === 'heroTitle') el.innerHTML = dict[key];
-          else el.textContent = dict[key];
-        });
-        if (authed) {
-          document.getElementById('navPortalLink').textContent = dict.navPortalAuthed;
-          document.getElementById('cloudSub').textContent = dict.cloudSubLive;
-          document.getElementById('cloudLoginLink').textContent = dict.cloudCtaAuthed;
-        }
-        applyOsCta();
-        renderScene(activeScene);
-      }
-
-      document.getElementById('langBtn').addEventListener('click', function () {
-        lang = lang === 'vi' ? 'en' : 'vi';
-        try { localStorage.setItem('neko_web_lang', lang); } catch {}
-        applyLanguage();
-      });
-
-      document.getElementById('themeBtn').addEventListener('click', function () {
-        var cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-        var next = cur === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = next;
-        var metaCs = document.querySelector('meta[name="color-scheme"]');
-        if (metaCs) metaCs.setAttribute('content', next);
-        var metaTc = document.getElementById('metaThemeColor');
-        if (metaTc) metaTc.setAttribute('content', next === 'dark' ? '#0b0c0e' : '#ffffff');
-        try { localStorage.setItem('neko_web_theme', next); } catch {}
-      });
-
-      document.querySelectorAll('.stage-tab').forEach(function (btn) {
+      document.querySelectorAll('.desk-nav-row').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          renderScene(btn.getAttribute('data-scene') || 'approve');
+          var key = btn.getAttribute('data-harness') || 'antigravity';
+          var sc = HARNESS_SCENES[key] || HARNESS_SCENES.antigravity;
+          document.querySelectorAll('.desk-nav-row').forEach(function (b) {
+            b.setAttribute('data-active', b === btn ? 'true' : 'false');
+          });
+          document.getElementById('deskModelTag').textContent = sc.model;
+          document.getElementById('deskUserMsg').textContent = sc.prompt;
+          document.getElementById('deskBotIntro').textContent = sc.intro;
+          var ul = document.getElementById('deskBotSteps');
+          ul.innerHTML = sc.steps.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+          document.getElementById('phoneTopTitle').textContent = sc.title;
+          document.getElementById('phoneAgentLbl').textContent = sc.title;
+          document.getElementById('phoneMsg1').textContent = sc.p1;
+          document.getElementById('phoneMsg2').innerHTML = '<strong>' + sc.cmd + '</strong><br />Đồng bộ trực tiếp từ desktop-pllo4hg.';
+          var ab = document.getElementById('phoneActionBtn');
+          ab.setAttribute('data-approved', 'false');
+          ab.textContent = 'Cho phép chạy';
+          document.getElementById('deskSyncState').textContent = '● Trực tuyến';
         });
       });
 
       document.getElementById('phoneActionBtn').addEventListener('click', function () {
-        var btn = this;
-        var s = SCENES[activeScene][lang];
-        var done = btn.getAttribute('data-approved') === 'true';
+        var done = this.getAttribute('data-approved') === 'true';
         if (done) {
-          btn.setAttribute('data-approved', 'false');
-          btn.textContent = s.btn;
-          document.getElementById('deskStatusText').textContent = s.status;
+          this.setAttribute('data-approved', 'false');
+          this.textContent = 'Cho phép chạy';
+          document.getElementById('deskSyncState').textContent = '● Trực tuyến';
         } else {
-          btn.setAttribute('data-approved', 'true');
-          btn.textContent = s.btnDone;
-          document.getElementById('deskStatusText').textContent = s.statusDone;
-          if (activeScene === 'models') {
-            document.getElementById('deskModelChip').textContent = lang === 'vi' ? 'Gemini 4 Neon · Sâu' : 'Gemini 4 Neon · Deep';
-            document.getElementById('phoneModelPill').textContent = lang === 'vi' ? 'Gemini 4 Neon · Sâu' : 'Gemini 4 Neon · Deep';
-          }
+          this.setAttribute('data-approved', 'true');
+          this.textContent = '✓ Đã duyệt · Đang chạy';
+          document.getElementById('deskSyncState').textContent = '✓ Đã duyệt từ iPhone';
         }
       });
 
-      var setupSteps = [62, 84, 100];
-      var setupIdx = 1;
-      setInterval(function () {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        setupIdx = (setupIdx + 1) % setupSteps.length;
-        var pct = setupSteps[setupIdx];
-        var fill = document.getElementById('miniSetupFill');
-        var pctEl = document.getElementById('miniSetupPct');
-        var txtEl = document.getElementById('miniSetupText');
-        if (fill) fill.style.width = pct + '%';
-        if (pctEl) pctEl.textContent = pct + '%';
-        if (txtEl) txtEl.textContent = pct === 100 ? COPY[lang].setupDone : COPY[lang].setupInstalling;
-      }, 2800);
-
+      // Live device hydration when visitor already has a Cloud Relay session cookie
       function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
@@ -1597,32 +1315,29 @@ export function renderLandingHtml(origin: string, scriptNonce = ''): string {
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (sess) {
           if (!sess || !sess.authenticated) return;
-          authed = true;
-          applyLanguage();
+          var navLink = document.getElementById('navPortalLink');
+          if (navLink) navLink.textContent = 'Mở Cloud';
           return fetch(ORIGIN + '/api/relay/devices', { credentials: 'include' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
               if (!data || !Array.isArray(data.devices) || data.devices.length === 0) return;
               var listEl = document.getElementById('machineList');
-              var dict = COPY[lang];
               listEl.innerHTML = data.devices.slice(0, 4).map(function (d) {
                 var online = Boolean(d.online);
                 return '<div class="machine-row">' +
                   '<div class="machine-left">' +
                     '<span class="machine-name">' + esc(d.name || d.id) + '</span>' +
-                    '<span class="machine-state' + (online ? '' : ' offline') + '">' +
-                      '<span class="machine-state-dot" aria-hidden="true"></span>' +
-                      '<span>' + esc(online ? dict.online : dict.offline) + '</span>' +
+                    '<span class="machine-status">' +
+                      '<span class="status-dot' + (online ? '' : ' offline') + '" aria-hidden="true"></span>' +
+                      '<span>' + (online ? 'Trực tuyến' : 'Ngoại tuyến') + '</span>' +
                     '</span>' +
                   '</div>' +
-                  '<a class="machine-btn" href="/d/' + encodeURIComponent(d.id) + '/">' + esc(dict.openWorkspace) + '</a>' +
+                  '<a class="machine-btn" href="/d/' + encodeURIComponent(d.id) + '/">Mở Workspace</a>' +
                 '</div>';
               }).join('');
             });
         })
         .catch(function () {});
-
-      applyLanguage();
     })();
   </script>
 </body>
