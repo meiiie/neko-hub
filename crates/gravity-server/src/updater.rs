@@ -2,6 +2,7 @@
 //! cached non-blocking queries, strict semver comparison, bounded downloads,
 //! and SHA-256 verification against `SHA256SUMS.txt`.
 
+#[cfg(windows)]
 use std::fs;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -11,6 +12,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+#[cfg(windows)]
 use sha2::{Digest, Sha256};
 
 /// Canonical release version kept in lockstep across `gravity-server`, `gravity-desktop`,
@@ -26,7 +28,9 @@ const DEFAULT_CHECKSUMS_URL: &str =
     "https://github.com/meiiie/neko-hub/releases/latest/download/SHA256SUMS.txt";
 const CACHE_TTL: Duration = Duration::from_mins(30);
 /// `TigerStyle` explicit upper bound on downloaded `NekoHubSetup.exe` installer (32 MiB).
+#[cfg(windows)]
 const MAX_INSTALLER_BYTES: usize = 32 * 1024 * 1024;
+#[cfg(windows)]
 const MIN_INSTALLER_BYTES: usize = 100 * 1024;
 
 #[derive(Debug, Clone, Serialize)]
@@ -101,6 +105,7 @@ pub fn parse_sha256_entry(manifest: &str, asset_name: &str) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
 fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     hex::encode(digest)
@@ -196,12 +201,12 @@ pub async fn api_update_check() -> impl IntoResponse {
 pub async fn api_update_apply() -> impl IntoResponse {
     #[cfg(not(windows))]
     {
-        return (
+        (
             StatusCode::BAD_REQUEST,
             Json(
                 json!({ "error": "Tự cập nhật tự động hiện hỗ trợ Windows. Trên macOS/Linux hãy chạy lại install.sh." }),
             ),
-        );
+        )
     }
 
     #[cfg(windows)]
