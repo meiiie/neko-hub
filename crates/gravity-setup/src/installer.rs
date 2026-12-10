@@ -11,8 +11,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DEFAULT_PORT: u16 = 7420;
 const DEFAULT_DOWNLOAD_URL: &str =
     "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-windows-x86_64.exe";
-const DEFAULT_DESKTOP_DOWNLOAD_URL: &str =
-    "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-desktop-windows-x86_64.exe";
+const DEFAULT_DESKTOP_DOWNLOAD_URL: &str = "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-desktop-windows-x86_64.exe";
 const DEFAULT_RELAY_URL: &str = "https://nekohub.holilihu.online";
 const APP_DISPLAY_VERSION: &str = "2.22.0";
 const HUB_DIR_NAME: &str = ".nekohub";
@@ -329,7 +328,11 @@ fn append_setup_log(log_dir: &Path, line: &str) {
 fn find_adjacent_nekohub() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    for name in ["nekohub-daemon.exe", "nekohub-windows-x86_64.exe", "nekohub.exe"] {
+    for name in [
+        "nekohub-daemon.exe",
+        "nekohub-windows-x86_64.exe",
+        "nekohub.exe",
+    ] {
         let candidate = dir.join(name);
         if candidate.is_file() {
             return Some(candidate);
@@ -648,9 +651,18 @@ try {{
         .or_else(find_adjacent_desktop_app);
     let mut desktop_installed = false;
     if let Some(src_desktop) = local_desktop {
-        update_ui(state, "Đang cài đặt ứng dụng NekoHub Desktop...", "", Some(64));
-        fs::copy(&src_desktop, &tmp_desktop)
-            .map_err(|e| format!("Không sao chép được ứng dụng Desktop từ {}: {e}", src_desktop.display()))?;
+        update_ui(
+            state,
+            "Đang cài đặt ứng dụng NekoHub Desktop...",
+            "",
+            Some(64),
+        );
+        fs::copy(&src_desktop, &tmp_desktop).map_err(|e| {
+            format!(
+                "Không sao chép được ứng dụng Desktop từ {}: {e}",
+                src_desktop.display()
+            )
+        })?;
         desktop_installed = true;
     } else if !args.desktop_download_url.trim().is_empty() {
         update_ui(state, "Đang tải ứng dụng NekoHub Desktop...", "", Some(62));
@@ -857,11 +869,7 @@ Set-ItemProperty -Path "$protoKey\shell\open\command" -Name '(Default)' -Value "
     Ok(())
 }
 
-pub(crate) fn build_desktop_launch_args(
-    port: u16,
-    data_dir: &Path,
-    welcome: bool,
-) -> Vec<String> {
+pub(crate) fn build_desktop_launch_args(port: u16, data_dir: &Path, welcome: bool) -> Vec<String> {
     let mut out = vec![
         "--port".to_string(),
         port.to_string(),
