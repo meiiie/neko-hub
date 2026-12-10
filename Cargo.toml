@@ -47,7 +47,7 @@ async-trait = "0.1"
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tempfile = "3.19"
-sysinfo = "0.34"
+sysinfo = "0.40"
 memchr = "2.7"
 
 [workspace.lints.rust]
