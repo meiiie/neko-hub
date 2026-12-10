@@ -29,7 +29,7 @@ jobs:
       - run: pnpm -C web install --frozen-lockfile
       - run: pnpm -C web typecheck
       - run: pnpm -C web build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-dist
           path: web/dist
@@ -80,7 +80,7 @@ jobs:
           if [ -n "${{ matrix.desktop_bin }}" ] && [ -f "${{ matrix.desktop_bin }}" ]; then
             cp "${{ matrix.desktop_bin }}" "release-assets/${{ matrix.desktop_asset }}"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset }}
           path: release-assets/
@@ -98,7 +98,7 @@ jobs:
         run: |
           mkdir -p release-assets
           cp "${RUNNER_TEMP}/nekohub-ios/GravityHub.ipa" release-assets/NekoHub-unsigned.ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NekoHub-unsigned.ipa
           path: release-assets/NekoHub-unsigned.ipa
