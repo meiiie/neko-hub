@@ -186,7 +186,17 @@ try {
   assert(!bootState?.hasAuthGate, 'Desktop app must auto-authenticate via auth.token without showing PairingGate');
   assert(bootState?.hasSidebarProjects, 'Expected live projects (CLI Project / HarnessAgent2027) loaded from nekohub.exe');
   assert(bootState?.hasDesktopAction && bootState?.hasOpenSession, 'Expected desktop hooks on window');
-  report.assertions.push('auto_auth_and_webview2_bridge_ok');
+
+  // Verify live /api/update contract directly from inside NekoHubApp.exe WebView2
+  const updateProbe = await cdp.send('Runtime.evaluate', {
+    awaitPromise: true,
+    expression: `fetch('/api/update', { credentials: 'include' }).then(r => r.json())`,
+    returnByValue: true,
+  });
+  const upd = updateProbe.result?.value;
+  assert(upd && typeof upd.currentVersion === 'string' && upd.supported === true && String(upd.sha256SumsUrl).includes('SHA256SUMS.txt'),
+    `Unexpected /api/update payload: ${JSON.stringify(upd)}`);
+  report.assertions.push(`auto_auth_webview2_and_updater_ok (v${upd.currentVersion})`);
 
   // Ensure Obsidian dark theme first and capture Shot 1
   await cdp.send('Runtime.evaluate', {

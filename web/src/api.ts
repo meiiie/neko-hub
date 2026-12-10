@@ -646,4 +646,21 @@ export const api = {
     apiFetch<{
       results: { channel: string; ok: boolean; detail: string }[];
     }>('/api/notifications/test', { method: 'POST' }),
+  checkUpdate: () =>
+    apiFetch<{
+      currentVersion: string;
+      latestVersion: string;
+      updateAvailable: boolean;
+      releaseUrl: string;
+      installerUrl: string;
+      sha256SumsUrl: string;
+      supported: boolean;
+    }>('/api/update'),
+  applyUpdate: () =>
+    apiFetch<{
+      ok: boolean;
+      version: string;
+      sha256: string;
+      shaVerified: boolean;
+    }>('/api/update/apply', { method: 'POST' }),
 };

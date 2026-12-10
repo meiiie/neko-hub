@@ -10,7 +10,7 @@ use url::Url;
 pub const DEFAULT_PORT: u16 = 7420;
 pub const HUB_DIR_NAME: &str = ".nekohub";
 pub const DEFAULT_RELAY_URL: &str = "https://nekohub.holilihu.online";
-pub const APP_VERSION: &str = "2.22.0";
+pub const APP_VERSION: &str = "2.23.0";
 /// `TigerStyle` explicit upper bound for local single-instance IPC lines (4 KiB).
 pub const MAX_IPC_LINE_BYTES: u64 = 4096;
 /// `TigerStyle` explicit upper bound for single-instance ACK reply bytes.

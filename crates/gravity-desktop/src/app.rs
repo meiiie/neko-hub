@@ -40,15 +40,26 @@ const MENU_QUIT_ALL: &str = "quit-all";
 
 #[derive(Debug, Clone)]
 enum UserEvent {
-    DaemonReady { url: String },
-    DaemonFailed { reason: String },
+    DaemonReady {
+        url: String,
+    },
+    DaemonFailed {
+        reason: String,
+    },
     Activate(DeepLinkAction),
-    ApplyTheme { dark: bool },
+    ApplyTheme {
+        dark: bool,
+    },
     TitleChanged(String),
     TrayMenu(String),
     TrayLeftClick,
     OpenExternal(String),
     FocusWindow,
+    ShowToast {
+        title: String,
+        body: String,
+        session_id: Option<String>,
+    },
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,6 +70,12 @@ enum WebIpcMessage {
     },
     OpenExternal {
         url: String,
+    },
+    Notify {
+        title: String,
+        body: String,
+        #[serde(rename = "sessionId")]
+        session_id: Option<String>,
     },
     Focus,
     #[serde(other)]
@@ -180,6 +197,17 @@ pub fn run_desktop_app() {
                             let _ = ipc_proxy.send_event(UserEvent::OpenExternal(url));
                         }
                     }
+                    WebIpcMessage::Notify {
+                        title,
+                        body,
+                        session_id,
+                    } => {
+                        let _ = ipc_proxy.send_event(UserEvent::ShowToast {
+                            title,
+                            body,
+                            session_id,
+                        });
+                    }
                     WebIpcMessage::Focus => {
                         let _ = ipc_proxy.send_event(UserEvent::FocusWindow);
                     }
@@ -263,6 +291,13 @@ pub fn run_desktop_app() {
                 }
                 UserEvent::OpenExternal(url) => {
                     open_external_url(&url);
+                }
+                UserEvent::ShowToast {
+                    title,
+                    body,
+                    session_id,
+                } => {
+                    spawn_windows_toast(title, body, session_id);
                 }
                 UserEvent::Activate(action) => {
                     window.set_visible(true);
@@ -638,6 +673,99 @@ fn open_external_url(url: &str) {
         .args(["/C", "start", "", url])
         .creation_flags(CREATE_NO_WINDOW)
         .spawn();
+}
+
+fn xml_escape(input: &str) -> String {
+    input
+        .chars()
+        .take(240)
+        .flat_map(|c| match c {
+            '&' => "&amp;".chars().collect::<Vec<_>>(),
+            '<' => "&lt;".chars().collect(),
+            '>' => "&gt;".chars().collect(),
+            '"' => "&quot;".chars().collect(),
+            '\'' => "&apos;".chars().collect(),
+            _ => vec![c],
+        })
+        .collect()
+}
+
+fn encode_utf16le_base64(script: &str) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut bytes = Vec::with_capacity(script.len() * 2);
+    for unit in script.encode_utf16() {
+        bytes.extend_from_slice(&unit.to_le_bytes());
+    }
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// Dispatches a native Windows Toast notification (UTF-8/Vietnamese safe via `-EncodedCommand`)
+/// whose click activation invokes `nekohub://session/<id>` to raise NekoHub Desktop directly.
+fn spawn_windows_toast(title: String, body: String, session_id: Option<String>) {
+    std::thread::spawn(move || {
+        let safe_title = xml_escape(&title);
+        let safe_body = xml_escape(&body);
+        let launch_uri = match session_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(sid) => format!("nekohub://session/{}", xml_escape(sid)),
+            None => "nekohub://open".to_string(),
+        };
+        let ps = format!(
+            r#"
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+$xml.LoadXml('<toast launch="{launch_uri}" activationType="protocol"><visual><binding template="ToastGeneric"><text>{safe_title}</text><text>{safe_body}</text></binding></visual></toast>')
+$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('NekoHub').Show($toast)
+"#
+        );
+        let encoded = encode_utf16le_base64(&ps);
+        let _ = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-EncodedCommand",
+                &encoded,
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    });
 }
 
 fn splash_html(message: &str, is_error: bool) -> String {

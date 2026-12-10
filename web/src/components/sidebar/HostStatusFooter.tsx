@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, Cloud, Layers, QrCode, RefreshCw, Settings } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Cloud,
+  Download,
+  Layers,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  Settings,
+} from 'lucide-react';
+import { api } from '../../api';
 import { useDismissible } from '../../hooks/useDismissible';
 import { useI18n } from '../../i18n';
 import {
@@ -8,7 +20,7 @@ import {
   getCurrentCloudDeviceId,
   isCloudRelayMode,
 } from '../../lib/basePath';
-import { isNativeIosApp, openNativeHostSwitcher } from '../../lib/nativeBridge';
+import { isNativeIosApp, openExternalNative, openNativeHostSwitcher } from '../../lib/nativeBridge';
 import type { HubHealthResponse } from '../../types';
 
 export function HostStatusFooter({
@@ -35,12 +47,63 @@ export function HostStatusFooter({
   const { locale, m } = useI18n();
   const [hostMenuOpen, setHostMenuOpen] = useState(false);
   const [cloudDevices, setCloudDevices] = useState<CloudRelayDevice[]>([]);
+  const [updateInfo, setUpdateInfo] = useState<{
+    latestVersion: string;
+    releaseUrl: string;
+    supported: boolean;
+  } | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const closeHostMenu = useCallback(() => setHostMenuOpen(false), []);
   useDismissible(hostMenuOpen, closeHostMenu, hostRef);
 
   const cloudMode = isCloudRelayMode();
   const currentCloudId = getCurrentCloudDeviceId();
+
+  useEffect(() => {
+    if (cloudMode || isNativeIosApp()) return;
+    let active = true;
+    void api
+      .checkUpdate()
+      .then((res) => {
+        if (active && res.updateAvailable) {
+          setUpdateInfo({
+            latestVersion: res.latestVersion,
+            releaseUrl: res.releaseUrl,
+            supported: res.supported,
+          });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [cloudMode]);
+
+  const handleApplyUpdate = useCallback(async () => {
+    if (!updateInfo || updating) return;
+    if (!updateInfo.supported) {
+      if (!openExternalNative(updateInfo.releaseUrl)) {
+        window.open(updateInfo.releaseUrl, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+    setUpdating(true);
+    setUpdateError(null);
+    try {
+      await api.applyUpdate();
+    } catch (err) {
+      setUpdateError(
+        err instanceof Error
+          ? err.message
+          : locale === 'vi'
+            ? 'Không thể tải bản cập nhật.'
+            : 'Failed to apply update.'
+      );
+      setUpdating(false);
+    }
+  }, [updateInfo, updating, locale]);
 
   useEffect(() => {
     if (!hostMenuOpen || !cloudMode) return;
@@ -58,6 +121,35 @@ export function HostStatusFooter({
 
   return (
     <div className="shrink-0 bg-[var(--bg-sidebar)] px-2 pt-1.5 pb-[max(12px,env(safe-area-inset-bottom))] space-y-1.5">
+      {updateInfo && (
+        <div className="space-y-1">
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => void handleApplyUpdate()}
+            data-update-pill
+            className="gh-pressable-subtle flex h-[34px] w-full items-center gap-2 rounded-[9px] border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] hover:bg-[var(--accent)]/15 disabled:opacity-60"
+          >
+            {updating ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent)]" />
+            ) : (
+              <Download className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+            )}
+            <span className="min-w-0 flex-1 truncate text-left">
+              {updating
+                ? locale === 'vi'
+                  ? 'Đang cài bản mới...'
+                  : 'Installing update...'
+                : locale === 'vi'
+                  ? `Có bản mới v${updateInfo.latestVersion}`
+                  : `Update v${updateInfo.latestVersion} ready`}
+            </span>
+          </button>
+          {updateError && (
+            <p className="px-2 text-[11px] text-[var(--status-error)]">{updateError}</p>
+          )}
+        </div>
+      )}
       <button
         type="button"
         onClick={onOpenFleetModal}

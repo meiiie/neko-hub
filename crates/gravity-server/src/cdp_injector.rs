@@ -5,7 +5,9 @@ use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message as WsMsg;
-use tracing::{debug, info};
+#[cfg(windows)]
+use tracing::debug;
+use tracing::info;
 
 pub const DEFAULT_CDP_PORT: u16 = 9222;
 const CANDIDATE_CDP_PORTS: [u16; 3] = [9222, 9000, 9223];
@@ -869,8 +871,8 @@ pub fn create_antigravity_cdp_shortcut(nekohub_bin: &Path) -> Result<PathBuf, St
 
     #[cfg(target_os = "macos")]
     {
-        let _ = nekohub_bin;
         use std::os::unix::fs::PermissionsExt;
+        let _ = nekohub_bin;
         let path = desktop.join("Antigravity (NekoHub Live Sync).command");
         let script = format!(
             "#!/bin/bash\nosascript -e 'quit app \"Antigravity\"' 2>/dev/null || true\nsleep 1\nopen -a \"Antigravity\" --args --remote-debugging-port={DEFAULT_CDP_PORT}\n"
@@ -882,8 +884,8 @@ pub fn create_antigravity_cdp_shortcut(nekohub_bin: &Path) -> Result<PathBuf, St
 
     #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
     {
-        let _ = nekohub_bin;
         use std::os::unix::fs::PermissionsExt;
+        let _ = nekohub_bin;
         let path = desktop.join("antigravity-nekohub-livesync.desktop");
         let content = format!(
             "[Desktop Entry]\nType=Application\nName=Antigravity (NekoHub Live Sync)\nExec=antigravity --remote-debugging-port={DEFAULT_CDP_PORT}\nTerminal=false\n"

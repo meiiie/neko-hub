@@ -13,7 +13,7 @@ const DEFAULT_DOWNLOAD_URL: &str =
     "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-windows-x86_64.exe";
 const DEFAULT_DESKTOP_DOWNLOAD_URL: &str = "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-desktop-windows-x86_64.exe";
 const DEFAULT_RELAY_URL: &str = "https://nekohub.holilihu.online";
-const APP_DISPLAY_VERSION: &str = "2.22.0";
+const APP_DISPLAY_VERSION: &str = "2.23.0";
 const HUB_DIR_NAME: &str = ".nekohub";
 const LEGACY_HUB_DIR_NAME: &str = ".gravity-hub";
 const MAX_MIGRATION_DEPTH: usize = 8;

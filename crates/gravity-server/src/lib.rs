@@ -9,6 +9,7 @@ pub mod lifecycle;
 pub mod notifications;
 pub mod orchestration;
 pub mod relay_client;
+pub mod updater;
 mod ws;
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
@@ -125,6 +126,8 @@ async fn security_headers_middleware(req: Request, next: Next) -> Response {
 pub fn build_router(state: AppState) -> Router {
     let protected_api = Router::new()
         .route("/api/auth/pair-info", get(handlers::auth_pair_info))
+        .route("/api/update", get(updater::api_update_check))
+        .route("/api/update/apply", post(updater::api_update_apply))
         .route("/api/cloud/status", get(relay_client::api_cloud_status))
         .route(
             "/api/cloud/pair-qr",

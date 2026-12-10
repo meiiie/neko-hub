@@ -685,6 +685,11 @@ fn enforces_desktop_ipc_contract_parity() {
             && desktop_app_flat.contains("OpenExternal { url: String"),
         "IPC message `openExternal` must stay synced between nativeBridge.ts and WebIpcMessage"
     );
+    assert!(
+        bridge_ts.contains("type: 'notify'")
+            && desktop_app_flat.contains("Notify { title: String, body: String"),
+        "IPC message `notify` must stay synced between nativeBridge.ts and WebIpcMessage"
+    );
 
     // 4. TigerStyle Layer 5: bounded local IPC line reads + constant-time secret comparison
     assert!(
@@ -692,5 +697,34 @@ fn enforces_desktop_ipc_contract_parity() {
             && desktop_app.contains(".take(MAX_IPC_LINE_BYTES)")
             && desktop_app.contains("constant_time_eq("),
         "Desktop single-instance IPC must enforce TigerStyle byte bounds and constant-time secret comparison"
+    );
+
+    // 5. Release version lockstep across updater, desktop shell & setup installer + SHA256SUMS in CI
+    let updater_rs = read_text("crates/gravity-server/src/updater.rs");
+    let setup_rs = read_text("crates/gravity-setup/src/installer.rs");
+    let release_yml = read_text(".github/workflows/release.yml");
+    let extract_quoted = |src: &str, needle: &str| -> String {
+        let start = src
+            .find(needle)
+            .unwrap_or_else(|| panic!("missing `{needle}` constant"));
+        let rest = &src[start + needle.len()..];
+        let q1 = rest.find('"').expect("opening quote") + 1;
+        let q2 = rest[q1..].find('"').expect("closing quote");
+        rest[q1..q1 + q2].to_string()
+    };
+    let ver_server = extract_quoted(&updater_rs, "CURRENT_RELEASE_VERSION: &str =");
+    let ver_desktop = extract_quoted(&desktop_cfg, "APP_VERSION: &str =");
+    let ver_setup = extract_quoted(&setup_rs, "APP_DISPLAY_VERSION: &str =");
+    assert_eq!(
+        ver_server, ver_desktop,
+        "gravity-server updater version must match gravity-desktop APP_VERSION"
+    );
+    assert_eq!(
+        ver_server, ver_setup,
+        "gravity-server updater version must match gravity-setup APP_DISPLAY_VERSION"
+    );
+    assert!(
+        release_yml.contains("SHA256SUMS.txt") && updater_rs.contains("SHA256SUMS.txt"),
+        "Release workflow and updater must both publish/verify SHA256SUMS.txt"
     );
 }

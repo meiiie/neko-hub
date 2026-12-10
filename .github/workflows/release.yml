@@ -122,6 +122,17 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
+          (
+            cd release-assets
+            sha256sum \
+              nekohub-windows-x86_64.exe \
+              nekohub-desktop-windows-x86_64.exe \
+              NekoHubSetup.exe \
+              nekohub-macos-arm64 \
+              nekohub-linux-x86_64 \
+              NekoHub-unsigned.ipa > SHA256SUMS.txt
+          )
+          cat release-assets/SHA256SUMS.txt
           FILES=(
             release-assets/nekohub-windows-x86_64.exe
             release-assets/nekohub-desktop-windows-x86_64.exe
@@ -129,6 +140,7 @@ jobs:
             release-assets/nekohub-macos-arm64
             release-assets/nekohub-linux-x86_64
             release-assets/NekoHub-unsigned.ipa
+            release-assets/SHA256SUMS.txt
           )
           ls -lh "${FILES[@]}"
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then

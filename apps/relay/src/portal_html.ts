@@ -540,6 +540,7 @@ export function renderPortalHtml(
             Tạo khóa ghép 1 lần để tải bộ cài Windows tự kết nối vào tài khoản này hoặc dán 1 dòng vào Terminal.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <a class="btn btn-primary btn-xs" id="btnOpenDesktopPair" style="display:none;" href="#">Mở &amp; tự ghép NekoHub Desktop</a>
             <a class="btn btn-primary btn-xs" id="btnDownloadAutoCmd" href="/dl/setup">Tải NekoHubSetup.exe</a>
             <button type="button" class="btn btn-secondary btn-xs" id="btnGenKeyInline">Cấp khóa tự ghép mới</button>
           </div>
@@ -731,9 +732,16 @@ export function renderPortalHtml(
           var data = await res.json();
           $("setupWinCmd").textContent = data.windowsCmd || ("irm \\"" + ORIGIN + "/install.ps1?key=" + data.key + "\\" | iex");
           $("setupUnixCmd").textContent = data.unixCmd || ("curl -fsSL \\"" + ORIGIN + "/install.sh?key=" + data.key + "\\" | sh");
+          if (data.key && $("btnOpenDesktopPair")) {
+            $("btnOpenDesktopPair").href =
+              "nekohub://pair?key=" + encodeURIComponent(data.key) + "&relay=" + encodeURIComponent(ORIGIN);
+            $("btnOpenDesktopPair").style.display = "inline-flex";
+          }
           if (data.windowsSetupCmdUrl) {
             $("btnDownloadAutoCmd").href = data.windowsSetupCmdUrl;
             $("btnDownloadAutoCmd").textContent = "Tải NekoHub-Setup.cmd (Tự ghép)";
+            $("btnDownloadAutoCmd").classList.remove("btn-primary");
+            $("btnDownloadAutoCmd").classList.add("btn-secondary");
           }
           $("setupKeyBox").style.display = "block";
           if (window.__nekoToast) window.__nekoToast("Đã cấp khóa tự ghép mới (hiệu lực 15 phút) ✓");

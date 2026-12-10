@@ -77,6 +77,21 @@ export function sendNativeNotification(
     kind: opts?.kind ?? 'info',
   });
   if (sentNative) return;
+  if (
+    isNativeDesktopApp() &&
+    (force || document.visibilityState !== 'visible' || !document.hasFocus())
+  ) {
+    if (
+      postDesktopNative({
+        type: 'notify',
+        title,
+        body,
+        sessionId: opts?.sessionId ?? undefined,
+      })
+    ) {
+      return;
+    }
+  }
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   if (!force && document.visibilityState === 'visible') return;
