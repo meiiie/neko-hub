@@ -546,6 +546,8 @@ fn enforces_nekohub_brand_hygiene_in_user_surfaces() {
     let user_files = [
         "crates/gravity-setup/src/installer.rs",
         "crates/gravity-setup/src/win_gui.rs",
+        "crates/gravity-desktop/src/app.rs",
+        "crates/gravity-desktop/src/config.rs",
         "apps/relay/src/install_scripts.ts",
         "apps/relay/src/landing_html.ts",
         "apps/relay/src/download_html.ts",
@@ -608,5 +610,32 @@ fn enforces_vietnamese_font_subsets_and_fallback_stability() {
     assert!(
         win_gui.contains("DT_WORDBREAK") && win_gui.contains("CLEARTYPE_QUALITY"),
         "NekoHubSetup GUI must render multiline ClearType Vietnamese text cleanly"
+    );
+}
+
+#[test]
+fn enforces_native_desktop_install_and_registry_in_setup() {
+    let installer = read_text("crates/gravity-setup/src/installer.rs");
+    assert!(
+        !installer.contains("$sc.TargetPath = 'http://"),
+        "Start Menu / Desktop shortcuts must point to native NekoHubApp.exe, never a browser URL"
+    );
+    assert!(
+        installer.contains("NekoHubApp.exe"),
+        "NekoHubSetup must install and launch native NekoHubApp.exe"
+    );
+    assert!(
+        installer.contains(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\NekoHub"),
+        "NekoHubSetup must register Windows Installed Apps (Add/Remove Programs) entry"
+    );
+    assert!(
+        installer.contains(r"Software\Classes\nekohub"),
+        "NekoHubSetup must register nekohub:// URI protocol handler"
+    );
+
+    let desktop_app = read_text("crates/gravity-desktop/src/app.rs");
+    assert!(
+        desktop_app.contains("TrayIconBuilder") && desktop_app.contains("WebViewBuilder"),
+        "crates/gravity-desktop must ship a real WebView2 + System Tray native shell"
     );
 }

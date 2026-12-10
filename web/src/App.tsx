@@ -1838,6 +1838,10 @@ export default function App() {
       params.delete('welcome');
       mutated = true;
     }
+    if (params.has('desktop')) {
+      params.delete('desktop');
+      mutated = true;
+    }
     if (mutated) {
       const qs = params.toString();
       const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
@@ -1845,11 +1849,22 @@ export default function App() {
     }
   }, [authReady, authenticated, openSession]);
 
-  // Deep-link from iOS native notification tap or PWA Service Worker notification click
+  // Deep-link from iOS native notification tap, Windows Desktop System Tray, or PWA Service Worker
   useEffect(() => {
-    const win = window as unknown as { __nekohubOpenSession?: (sid: string) => void };
+    const win = window as unknown as {
+      __nekohubOpenSession?: (sid: string) => void;
+      __nekohubDesktopAction?: (action: string) => void;
+    };
     win.__nekohubOpenSession = (sid: string) => {
       if (sid) void openSession(sid);
+    };
+    win.__nekohubDesktopAction = (action: string) => {
+      if (action === 'pair') {
+        setPairModalOpen(true);
+      } else if (action === 'new') {
+        setActiveView('new');
+        setActiveSessionId(null);
+      }
     };
     const onSwMessage = (ev: MessageEvent) => {
       if (ev.data?.type === 'NEKOHUB_OPEN_SESSION' && typeof ev.data.sessionId === 'string') {
@@ -1859,6 +1874,7 @@ export default function App() {
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
     return () => {
       delete win.__nekohubOpenSession;
+      delete win.__nekohubDesktopAction;
       navigator.serviceWorker?.removeEventListener('message', onSwMessage);
     };
   }, [openSession]);

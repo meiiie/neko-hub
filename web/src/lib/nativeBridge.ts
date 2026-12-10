@@ -1,10 +1,14 @@
 interface NativeBridgeHost {
-  platform: 'ios';
+  platform: 'ios' | 'windows';
   version: string;
 }
 
 interface WebKitWindow extends Window {
   __GRAVITYHUB_NATIVE__?: NativeBridgeHost;
+  __NEKOHUB_DESKTOP__?: NativeBridgeHost;
+  ipc?: {
+    postMessage: (message: string) => void;
+  };
   webkit?: {
     messageHandlers?: {
       gravityHub?: {
@@ -14,21 +18,42 @@ interface WebKitWindow extends Window {
   };
 }
 
-function postNative(payload: Record<string, unknown>): boolean {
+function postIosNative(payload: Record<string, unknown>): boolean {
   const w = window as unknown as WebKitWindow;
-  const handler = w.webkit?.messageHandlers?.gravityHub;
-  if (!handler) return false;
+  const iosHandler = w.webkit?.messageHandlers?.gravityHub;
+  if (!iosHandler) return false;
   try {
-    handler.postMessage(payload);
+    iosHandler.postMessage(payload);
     return true;
   } catch {
     return false;
   }
 }
 
+function postDesktopNative(payload: Record<string, unknown>): boolean {
+  const w = window as unknown as WebKitWindow;
+  const desktopIpc = w.ipc?.postMessage;
+  if (typeof desktopIpc !== 'function') return false;
+  try {
+    desktopIpc.call(w.ipc, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function postNative(payload: Record<string, unknown>): boolean {
+  return postIosNative(payload);
+}
+
 export function isNativeIosApp(): boolean {
   if (typeof window === 'undefined') return false;
   return (window as unknown as WebKitWindow).__GRAVITYHUB_NATIVE__?.platform === 'ios';
+}
+
+export function isNativeDesktopApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (window as unknown as WebKitWindow).__NEKOHUB_DESKTOP__?.platform === 'windows';
 }
 
 export function triggerNativeHaptic(
@@ -111,7 +136,12 @@ export async function requestWebNotificationPermission(): Promise<WebNotifySuppo
 }
 
 export function syncNativeTheme(theme: 'dark' | 'light'): void {
-  postNative({ type: 'theme', theme });
+  postIosNative({ type: 'theme', theme });
+  postDesktopNative({ type: 'theme', theme });
+}
+
+export function openExternalNative(url: string): boolean {
+  return postDesktopNative({ type: 'openExternal', url });
 }
 
 export function openNativeHostSwitcher(): boolean {

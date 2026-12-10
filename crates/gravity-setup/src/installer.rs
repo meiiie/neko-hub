@@ -11,7 +11,10 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DEFAULT_PORT: u16 = 7420;
 const DEFAULT_DOWNLOAD_URL: &str =
     "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-windows-x86_64.exe";
+const DEFAULT_DESKTOP_DOWNLOAD_URL: &str =
+    "https://github.com/meiiie/neko-hub/releases/latest/download/nekohub-desktop-windows-x86_64.exe";
 const DEFAULT_RELAY_URL: &str = "https://nekohub.holilihu.online";
+const APP_DISPLAY_VERSION: &str = "2.22.0";
 const HUB_DIR_NAME: &str = ".nekohub";
 const LEGACY_HUB_DIR_NAME: &str = ".gravity-hub";
 const MAX_MIGRATION_DEPTH: usize = 8;
@@ -31,7 +34,9 @@ const MIGRATE_DIRS: &[&str] = &["butler", "accounts", "cli-project", "ios"];
 pub struct SetupArgs {
     pub port: u16,
     pub local_bin: Option<PathBuf>,
+    pub local_desktop_bin: Option<PathBuf>,
     pub download_url: String,
+    pub desktop_download_url: String,
     pub setup_key: Option<String>,
     pub relay_url: String,
     pub preview_only: bool,
@@ -49,7 +54,9 @@ impl SetupArgs {
         let mut out = Self {
             port: DEFAULT_PORT,
             local_bin: None,
+            local_desktop_bin: None,
             download_url: DEFAULT_DOWNLOAD_URL.to_string(),
+            desktop_download_url: DEFAULT_DESKTOP_DOWNLOAD_URL.to_string(),
             setup_key: None,
             relay_url: DEFAULT_RELAY_URL.to_string(),
             preview_only: false,
@@ -76,9 +83,19 @@ impl SetupArgs {
                         out.local_bin = Some(PathBuf::from(v));
                     }
                 }
+                "--local-desktop-bin" => {
+                    if let Some(v) = args.next() {
+                        out.local_desktop_bin = Some(PathBuf::from(v));
+                    }
+                }
                 "--download-url" => {
                     if let Some(v) = args.next() {
                         out.download_url = v;
+                    }
+                }
+                "--desktop-download-url" => {
+                    if let Some(v) = args.next() {
+                        out.desktop_download_url = v;
                     }
                 }
                 "--setup-key" => {
@@ -312,7 +329,19 @@ fn append_setup_log(log_dir: &Path, line: &str) {
 fn find_adjacent_nekohub() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    for name in ["nekohub.exe", "nekohub-windows-x86_64.exe"] {
+    for name in ["nekohub-daemon.exe", "nekohub-windows-x86_64.exe", "nekohub.exe"] {
+        let candidate = dir.join(name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn find_adjacent_desktop_app() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    for name in ["NekoHubApp.exe", "nekohub-desktop-windows-x86_64.exe"] {
         let candidate = dir.join(name);
         if candidate.is_file() {
             return Some(candidate);
@@ -424,9 +453,21 @@ fn atomic_swap_file(src_tmp: &Path, dst: &Path, backup_name: &str) -> Result<(),
     if dst.exists()
         && let Some(parent) = dst.parent()
     {
-        let backup = parent.join(backup_name);
-        let _ = fs::remove_file(&backup);
-        let _ = fs::rename(dst, &backup);
+        let mut backup = parent.join(backup_name);
+        if backup.exists() && fs::remove_file(&backup).is_err() {
+            // An older long-lived child (e.g., `sidecar-bridge`) may still hold the previous `.old.exe`.
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            backup = parent.join(format!("{backup_name}.{}.{stamp}", std::process::id()));
+        }
+        fs::rename(dst, &backup).map_err(|e| {
+            format!(
+                "Không thể di chuyển tệp cũ {} sang {}: {e}",
+                dst.display(),
+                backup.display()
+            )
+        })?;
     }
     fs::rename(src_tmp, dst)
         .map_err(|e| format!("Không thể hoàn tất chép tệp {}: {e}", dst.display()))
@@ -464,6 +505,13 @@ pub fn run_install_pipeline(args: SetupArgs, state: Arc<Mutex<UiProgress>>) {
     }
 
     if let Err(err) = execute_silent_install(&args, &state) {
+        if let Ok(user_profile) = std::env::var("USERPROFILE") {
+            let hub_root = args
+                .data_dir
+                .clone()
+                .unwrap_or_else(|| PathBuf::from(user_profile).join(HUB_DIR_NAME));
+            append_setup_log(&hub_root.join("logs"), &format!("INSTALL_ERROR: {err}"));
+        }
         set_error(&state, &err);
         return;
     }
@@ -487,6 +535,7 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     let bin_dir = hub_root.join("bin");
     let log_dir = hub_root.join("logs");
     let dst_exe = bin_dir.join("nekohub.exe");
+    let desktop_exe = bin_dir.join("NekoHubApp.exe");
     let service_exe = bin_dir.join("nekohub-service.exe");
     let token_path = hub_root.join("auth.token");
 
@@ -496,13 +545,13 @@ fn execute_silent_install(args: &SetupArgs, state: &Arc<Mutex<UiProgress>>) -> R
     append_setup_log(&log_dir, "=== NekoHubSetup start ===");
     migrate_legacy_state_if_needed(&user_profile_path, &hub_root, &log_dir);
 
-    // Step 1: Gracefully stop existing NekoHub server/supervisor (never kill Antigravity sidecar-bridge!)
+    // Step 1: Gracefully stop existing NekoHub desktop/server/supervisor (never kill Antigravity sidecar-bridge!)
     update_ui(state, "Đang chờ cài đặt...", "", None);
     let _ = run_hidden_ps(
         "foreach ($t in @('NekoHub-Server','GravityHub-Server')) { \
              Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue \
          }; \
-         Get-CimInstance Win32_Process -Filter \"Name='nekohub-service.exe'\" -ErrorAction SilentlyContinue | \
+         Get-CimInstance Win32_Process -Filter \"Name='NekoHubApp.exe' OR Name='nekohub-service.exe'\" -ErrorAction SilentlyContinue | \
              ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; \
          Get-CimInstance Win32_Process -Filter \"Name='nekohub.exe' OR Name='gravity-hub.exe'\" -ErrorAction SilentlyContinue | \
              Where-Object { $_.CommandLine -notlike '*sidecar-bridge*' } | \
@@ -591,6 +640,62 @@ try {{
 
     atomic_swap_file(&tmp_exe, &dst_exe, "nekohub.old.exe")?;
 
+    // Step 2b: Acquire Native Desktop App (`NekoHubApp.exe` — WebView2 + System Tray)
+    let tmp_desktop = bin_dir.join("NekoHubApp.download.tmp.exe");
+    let local_desktop = args
+        .local_desktop_bin
+        .clone()
+        .or_else(find_adjacent_desktop_app);
+    let mut desktop_installed = false;
+    if let Some(src_desktop) = local_desktop {
+        update_ui(state, "Đang cài đặt ứng dụng NekoHub Desktop...", "", Some(64));
+        fs::copy(&src_desktop, &tmp_desktop)
+            .map_err(|e| format!("Không sao chép được ứng dụng Desktop từ {}: {e}", src_desktop.display()))?;
+        desktop_installed = true;
+    } else if !args.desktop_download_url.trim().is_empty() {
+        update_ui(state, "Đang tải ứng dụng NekoHub Desktop...", "", Some(62));
+        let dl_desktop_script = format!(
+            r#"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$req = [System.Net.HttpWebRequest]::Create('{url}')
+$req.UserAgent = 'NekoHubSetup/2.22'
+$resp = $req.GetResponse()
+$inStream = $resp.GetResponseStream()
+$outStream = [System.IO.File]::Create('{dst}')
+$buf = New-Object byte[] 65536
+try {{
+    while (($n = $inStream.Read($buf, 0, $buf.Length)) -gt 0) {{
+        $outStream.Write($buf, 0, $n)
+    }}
+}} finally {{
+    $outStream.Dispose()
+    $inStream.Dispose()
+    $resp.Dispose()
+}}
+"#,
+            url = escape_ps_single(&args.desktop_download_url),
+            dst = escape_ps_single(&tmp_desktop.to_string_lossy()),
+        );
+        match run_hidden_ps(&dl_desktop_script) {
+            Ok(_) => {
+                let dsize = fs::metadata(&tmp_desktop).map(|m| m.len()).unwrap_or(0);
+                if dsize >= 500_000 {
+                    desktop_installed = true;
+                } else {
+                    let _ = fs::remove_file(&tmp_desktop);
+                    append_setup_log(&log_dir, "desktop app download invalid/too small; skipping");
+                }
+            }
+            Err(raw) => {
+                let _ = fs::remove_file(&tmp_desktop);
+                append_setup_log(&log_dir, &format!("desktop app download skipped: {raw}"));
+            }
+        }
+    }
+    if desktop_installed {
+        atomic_swap_file(&tmp_desktop, &desktop_exe, "NekoHubApp.old.exe")?;
+    }
+
     // Install self as zero-console native Windows service supervisor (~410 KB, zero VBScript)
     if let Ok(self_exe) = std::env::current_exe()
         && self_exe != service_exe
@@ -605,7 +710,7 @@ try {{
     if let Some(ref key) = args.setup_key
         && !key.trim().is_empty()
     {
-        update_ui(state, "Đang kết nối NekoHub Cloud...", "", Some(68));
+        update_ui(state, "Đang kết nối NekoHub Cloud...", "", Some(70));
         let host = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "My-PC".to_string());
         let status = Command::new(&dst_exe)
             .args([
@@ -627,12 +732,20 @@ try {{
         }
     }
 
-    // Step 4: Configure User PATH, native zero-console Scheduled Task & Start Menu shortcut
-    update_ui(state, "Đang cài đặt NekoHub...", "", Some(78));
+    // Step 4: Configure User PATH, Scheduled Task, Native Desktop Shortcuts, Add/Remove Programs & nekohub:// protocol
+    update_ui(state, "Đang cài đặt NekoHub...", "", Some(80));
     let svc_args = build_service_task_arguments(args.port, &hub_root);
+    let primary_app_exe = if desktop_exe.is_file() {
+        &desktop_exe
+    } else {
+        &dst_exe
+    };
     let configure_script = format!(
         r#"
 $binDir = '{bin_dir}'
+$hubRoot = '{hub_root}'
+$desktopExe = '{primary_exe}'
+$daemonExe = '{daemon_exe}'
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($userPath -notlike "*$binDir*") {{
     $nextPath = if ([string]::IsNullOrWhiteSpace($userPath)) {{ $binDir }} else {{ "$userPath;$binDir" }}
@@ -648,20 +761,48 @@ try {{
 }} catch {{
     Start-Process -FilePath '{svc_exe}' -ArgumentList '{svc_args}'
 }}
-$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-$lnkPath = Join-Path $startMenu 'NekoHub.lnk'
 $ws = New-Object -ComObject WScript.Shell
-$sc = $ws.CreateShortcut($lnkPath)
-$sc.TargetPath = 'http://127.0.0.1:{port}/'
-$sc.IconLocation = '{exe},0'
-$sc.Description = 'NekoHub — by Neko Core'
-$sc.Save()
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+$desktopDir = [Environment]::GetFolderPath('Desktop')
+foreach ($lnkDir in @($startMenu, $desktopDir)) {{
+    if (-not [string]::IsNullOrWhiteSpace($lnkDir) -and (Test-Path $lnkDir)) {{
+        $lnkPath = Join-Path $lnkDir 'NekoHub.lnk'
+        $sc = $ws.CreateShortcut($lnkPath)
+        $sc.TargetPath = $desktopExe
+        $sc.WorkingDirectory = $binDir
+        $sc.IconLocation = "$desktopExe,0"
+        $sc.Description = 'NekoHub — Multi-AI Desktop Studio by Neko Core'
+        $sc.Save()
+    }}
+}}
+# Register Windows Installed Apps (Add/Remove Programs) entry under HKCU
+$uninstKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NekoHub'
+New-Item -Path $uninstKey -Force | Out-Null
+Set-ItemProperty -Path $uninstKey -Name 'DisplayName' -Value 'NekoHub'
+Set-ItemProperty -Path $uninstKey -Name 'DisplayVersion' -Value '{app_ver}'
+Set-ItemProperty -Path $uninstKey -Name 'Publisher' -Value 'Neko Core'
+Set-ItemProperty -Path $uninstKey -Name 'DisplayIcon' -Value "$desktopExe,0"
+Set-ItemProperty -Path $uninstKey -Name 'InstallLocation' -Value $hubRoot
+Set-ItemProperty -Path $uninstKey -Name 'UninstallString' -Value "`"$daemonExe`" uninstall"
+Set-ItemProperty -Path $uninstKey -Name 'URLInfoAbout' -Value 'https://nekohub.holilihu.online'
+Set-ItemProperty -Path $uninstKey -Name 'NoModify' -Type DWord -Value 1
+Set-ItemProperty -Path $uninstKey -Name 'NoRepair' -Type DWord -Value 1
+# Register nekohub:// URI deep-link protocol handler
+$protoKey = 'HKCU:\Software\Classes\nekohub'
+New-Item -Path "$protoKey\DefaultIcon" -Force | Out-Null
+New-Item -Path "$protoKey\shell\open\command" -Force | Out-Null
+Set-ItemProperty -Path $protoKey -Name '(Default)' -Value 'URL:NekoHub Protocol'
+Set-ItemProperty -Path $protoKey -Name 'URL Protocol' -Value ''
+Set-ItemProperty -Path "$protoKey\DefaultIcon" -Name '(Default)' -Value "$desktopExe,0"
+Set-ItemProperty -Path "$protoKey\shell\open\command" -Name '(Default)' -Value "`"$desktopExe`" `"%1`""
 "#,
         bin_dir = escape_ps_single(&bin_dir.to_string_lossy()),
+        hub_root = escape_ps_single(&hub_root.to_string_lossy()),
+        primary_exe = escape_ps_single(&primary_app_exe.to_string_lossy()),
+        daemon_exe = escape_ps_single(&dst_exe.to_string_lossy()),
         svc_exe = escape_ps_single(&service_exe.to_string_lossy()),
         svc_args = escape_ps_single(&svc_args),
-        port = args.port,
-        exe = escape_ps_single(&dst_exe.to_string_lossy()),
+        app_ver = APP_DISPLAY_VERSION,
     );
     if let Err(raw) = run_hidden_ps(&configure_script) {
         append_setup_log(&log_dir, &format!("configure error: {raw}"));
@@ -694,16 +835,43 @@ $sc.Save()
 
     append_setup_log(&log_dir, "=== NekoHubSetup complete ===");
 
-    // Step 6: Launch NekoHub directly into the first-run Customize welcome step
+    // Step 6: Launch Native NekoHub Desktop App directly (zero browser tab!)
     if !args.no_open_browser {
-        let target_url = build_launch_url(&token_path, args.port);
-        let _ = Command::new("cmd.exe")
-            .args(["/C", "start", "", &target_url])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        if desktop_exe.is_file() {
+            let launch_args = build_desktop_launch_args(args.port, &hub_root, true);
+            let _ = Command::new(&desktop_exe)
+                .args(&launch_args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+        } else {
+            let target_url = build_launch_url(&token_path, args.port);
+            let _ = Command::new("cmd.exe")
+                .args(["/C", "start", "", &target_url])
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn();
+        }
     }
 
     Ok(())
+}
+
+pub(crate) fn build_desktop_launch_args(
+    port: u16,
+    data_dir: &Path,
+    welcome: bool,
+) -> Vec<String> {
+    let mut out = vec![
+        "--port".to_string(),
+        port.to_string(),
+        "--data-dir".to_string(),
+        data_dir.to_string_lossy().to_string(),
+    ];
+    if welcome {
+        out.push("--welcome".to_string());
+    }
+    out
 }
 
 pub(crate) fn build_service_task_arguments(port: u16, data_dir: &Path) -> String {

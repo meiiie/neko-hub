@@ -308,8 +308,14 @@ foreach ($t in @('NekoHub-Server','GravityHub-Server')) {
     Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue
 }
-$lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\NekoHub.lnk'
-if (Test-Path $lnk) { Remove-Item -Force $lnk -ErrorAction SilentlyContinue }
+Get-Process -Name 'NekoHubApp','nekohub-service' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$startLnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\NekoHub.lnk'
+$deskLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'NekoHub.lnk'
+foreach ($lnk in @($startLnk, $deskLnk)) {
+    if ($lnk -and (Test-Path $lnk)) { Remove-Item -Force $lnk -ErrorAction SilentlyContinue }
+}
+Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NekoHub' -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path 'HKCU:\Software\Classes\nekohub' -Recurse -Force -ErrorAction SilentlyContinue
 ";
         let _ = std::process::Command::new("powershell.exe")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])

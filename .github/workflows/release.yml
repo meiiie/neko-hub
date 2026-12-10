@@ -45,6 +45,8 @@ jobs:
             asset: nekohub-windows-x86_64.exe
             setup_bin: target/release/NekoHubSetup.exe
             setup_asset: NekoHubSetup.exe
+            desktop_bin: target/release/NekoHubApp.exe
+            desktop_asset: nekohub-desktop-windows-x86_64.exe
           - os: macos-latest
             bin: target/release/nekohub
             asset: nekohub-macos-arm64
@@ -64,9 +66,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libssl-dev
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p gravity-server
-      - name: Build Windows zero-checkbox silent installer
+      - name: Build Windows zero-checkbox silent installer & Native Desktop App
         if: runner.os == 'Windows'
-        run: cargo build --release -p gravity-setup
+        run: cargo build --release -p gravity-setup -p gravity-desktop
       - name: Stage release binary
         shell: bash
         run: |
@@ -74,6 +76,9 @@ jobs:
           cp "${{ matrix.bin }}" "release-assets/${{ matrix.asset }}"
           if [ -n "${{ matrix.setup_bin }}" ] && [ -f "${{ matrix.setup_bin }}" ]; then
             cp "${{ matrix.setup_bin }}" "release-assets/${{ matrix.setup_asset }}"
+          fi
+          if [ -n "${{ matrix.desktop_bin }}" ] && [ -f "${{ matrix.desktop_bin }}" ]; then
+            cp "${{ matrix.desktop_bin }}" "release-assets/${{ matrix.desktop_asset }}"
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -119,6 +124,7 @@ jobs:
           set -euo pipefail
           FILES=(
             release-assets/nekohub-windows-x86_64.exe
+            release-assets/nekohub-desktop-windows-x86_64.exe
             release-assets/NekoHubSetup.exe
             release-assets/nekohub-macos-arm64
             release-assets/nekohub-linux-x86_64
