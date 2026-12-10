@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -13,17 +13,20 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::WindowExtWindows;
 use tao::window::{Icon as WindowIcon, WindowBuilder};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-use tray_icon::{Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{
+    Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
+};
 use wry::{NewWindowResponse, WebContext, WebViewBuilder};
 
 use crate::config::{
-    APP_VERSION, DEFAULT_RELAY_URL, DeepLinkAction, DesktopArgs, bind_single_instance_listener,
-    build_desktop_url, deserialize_ipc_command, is_allowed_internal_url, probe_local_health,
-    try_handoff_to_existing_instance,
+    APP_VERSION, DEFAULT_RELAY_URL, DeepLinkAction, DesktopArgs, MAX_IPC_LINE_BYTES,
+    bind_single_instance_listener, build_desktop_url, constant_time_eq, deserialize_ipc_command,
+    is_allowed_internal_url, probe_local_health, try_handoff_to_existing_instance,
 };
 use crate::dwm::{apply_titlebar_theme, bring_window_to_front};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const MAX_HEALTH_WAIT_ATTEMPTS: usize = 45;
 const ICON_PNG_BYTES: &[u8] = include_bytes!("../../../web/public/icon-192.png");
 
 const MENU_OPEN: &str = "open";
@@ -37,16 +40,10 @@ const MENU_QUIT_ALL: &str = "quit-all";
 
 #[derive(Debug, Clone)]
 enum UserEvent {
-    DaemonReady {
-        url: String,
-    },
-    DaemonFailed {
-        reason: String,
-    },
+    DaemonReady { url: String },
+    DaemonFailed { reason: String },
     Activate(DeepLinkAction),
-    ApplyTheme {
-        dark: bool,
-    },
+    ApplyTheme { dark: bool },
     TitleChanged(String),
     TrayMenu(String),
     TrayLeftClick,
@@ -57,8 +54,12 @@ enum UserEvent {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum WebIpcMessage {
-    Theme { theme: String },
-    OpenExternal { url: String },
+    Theme {
+        theme: String,
+    },
+    OpenExternal {
+        url: String,
+    },
     Focus,
     #[serde(other)]
     Other,
@@ -105,7 +106,9 @@ pub fn run_desktop_app() {
     if let Some(icon) = window_icon {
         wb = wb.with_window_icon(Some(icon));
     }
-    let window = wb.build(&event_loop).expect("failed to build NekoHub Desktop window");
+    let window = wb
+        .build(&event_loop)
+        .expect("failed to build NekoHub Desktop window");
     let hwnd = window.hwnd();
     apply_titlebar_theme(hwnd, true);
 
@@ -143,7 +146,12 @@ pub fn run_desktop_app() {
     let mut web_context = WebContext::new(Some(webview_dir));
 
     let daemon_already_up = probe_local_health(args.port);
-    let initial_url = build_desktop_url(args.port, &args.data_dir, args.welcome, args.deep_link.as_ref());
+    let initial_url = build_desktop_url(
+        args.port,
+        &args.data_dir,
+        args.welcome,
+        args.deep_link.as_ref(),
+    );
 
     let init_script = format!(
         "window.__NEKOHUB_DESKTOP__ = {{ platform: 'windows', version: '{APP_VERSION}' }};"
@@ -348,9 +356,8 @@ fn handle_desktop_action(
         }
         DeepLinkAction::Session { session_id } => {
             let escaped = serde_json::to_string(&session_id).unwrap_or_else(|_| "\"\"".to_string());
-            let js = format!(
-                "window.__nekohubOpenSession && window.__nekohubOpenSession({escaped});"
-            );
+            let js =
+                format!("window.__nekohubOpenSession && window.__nekohubOpenSession({escaped});");
             let _ = webview.evaluate_script(&js);
         }
         DeepLinkAction::Pair {
@@ -359,10 +366,15 @@ fn handle_desktop_action(
         } => {
             if let Some(key) = setup_key {
                 run_cloud_pair_cli(data_dir, &key, relay_url.as_deref());
-                let url = build_desktop_url(port, data_dir, false, Some(&DeepLinkAction::Pair {
-                    setup_key: None,
-                    relay_url: None,
-                }));
+                let url = build_desktop_url(
+                    port,
+                    data_dir,
+                    false,
+                    Some(&DeepLinkAction::Pair {
+                        setup_key: None,
+                        relay_url: None,
+                    }),
+                );
                 let _ = webview.load_url(&url);
             } else {
                 let _ = webview.evaluate_script(
@@ -446,13 +458,13 @@ fn start_single_instance_server(
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
-            let mut reader = BufReader::new(&stream);
+            let mut reader = BufReader::new((&stream).take(MAX_IPC_LINE_BYTES));
             let mut line = String::new();
             if reader.read_line(&mut line).is_ok() {
                 let mut parts = line.trim().splitn(2, ' ');
                 let token = parts.next().unwrap_or("");
                 let rest = parts.next().unwrap_or("OPEN");
-                if token == secret {
+                if constant_time_eq(token, &secret) {
                     let action = deserialize_ipc_command(rest);
                     let _ = proxy.send_event(UserEvent::Activate(action));
                     let mut out = stream;
@@ -473,7 +485,7 @@ fn spawn_daemon_bootstrap(
 ) {
     std::thread::spawn(move || {
         ensure_daemon_started(&data_dir, port);
-        for _ in 0..45 {
+        for _ in 0..MAX_HEALTH_WAIT_ATTEMPTS {
             if probe_local_health(port) {
                 let url = build_desktop_url(port, &data_dir, welcome, deep_link.as_ref());
                 let _ = proxy.send_event(UserEvent::DaemonReady { url });
@@ -494,7 +506,7 @@ fn restart_daemon_and_reload(data_dir: PathBuf, port: u16, proxy: EventLoopProxy
         stop_local_daemon(&data_dir);
         std::thread::sleep(Duration::from_millis(500));
         ensure_daemon_started(&data_dir, port);
-        for _ in 0..45 {
+        for _ in 0..MAX_HEALTH_WAIT_ATTEMPTS {
             if probe_local_health(port) {
                 let url = build_desktop_url(port, &data_dir, false, None);
                 let _ = proxy.send_event(UserEvent::DaemonReady { url });

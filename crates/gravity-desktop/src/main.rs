@@ -1,8 +1,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-mod config;
 #[cfg(windows)]
 mod app;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod config;
 #[cfg(windows)]
 mod dwm;
 

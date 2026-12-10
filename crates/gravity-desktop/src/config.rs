@@ -11,6 +11,32 @@ pub const DEFAULT_PORT: u16 = 7420;
 pub const HUB_DIR_NAME: &str = ".nekohub";
 pub const DEFAULT_RELAY_URL: &str = "https://nekohub.holilihu.online";
 pub const APP_VERSION: &str = "2.22.0";
+/// `TigerStyle` explicit upper bound for local single-instance IPC lines (4 KiB).
+pub const MAX_IPC_LINE_BYTES: u64 = 4096;
+/// `TigerStyle` explicit upper bound for single-instance ACK reply bytes.
+pub const MAX_IPC_REPLY_BYTES: u64 = 256;
+
+fn sanitize_ipc_token(input: &str) -> String {
+    input
+        .chars()
+        .filter(|c| !c.is_control() && !c.is_whitespace())
+        .take(512)
+        .collect()
+}
+
+/// Constant-time equality for fixed-length local IPC secrets.
+pub fn constant_time_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (&x, &y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeepLinkAction {
@@ -203,18 +229,26 @@ pub fn probe_local_health(port: u16) -> bool {
     }
 }
 
-/// Formats a deep-link action into a single-line single-instance IPC command.
+/// Formats a deep-link action into a single-line single-instance IPC command (sanitized against CRLF injection).
 pub fn serialize_ipc_command(action: Option<&DeepLinkAction>) -> String {
     match action {
         None | Some(DeepLinkAction::Open) => "OPEN".to_string(),
         Some(DeepLinkAction::NewConversation) => "NEW".to_string(),
-        Some(DeepLinkAction::Session { session_id }) => format!("SESSION {session_id}"),
+        Some(DeepLinkAction::Session { session_id }) => {
+            format!("SESSION {}", sanitize_ipc_token(session_id))
+        }
         Some(DeepLinkAction::Pair {
             setup_key,
             relay_url,
         }) => {
-            let key = setup_key.as_deref().unwrap_or("");
-            let relay = relay_url.as_deref().unwrap_or("");
+            let key = setup_key
+                .as_deref()
+                .map(sanitize_ipc_token)
+                .unwrap_or_default();
+            let relay = relay_url
+                .as_deref()
+                .map(sanitize_ipc_token)
+                .unwrap_or_default();
             format!("PAIR {key} {relay}")
         }
     }
@@ -234,8 +268,14 @@ pub fn deserialize_ipc_command(raw: &str) -> DeepLinkAction {
     }
     if let Some(rest) = trimmed.strip_prefix("PAIR") {
         let mut parts = rest.split_whitespace();
-        let setup_key = parts.next().filter(|s| !s.is_empty()).map(ToOwned::to_owned);
-        let relay_url = parts.next().filter(|s| !s.is_empty()).map(ToOwned::to_owned);
+        let setup_key = parts
+            .next()
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned);
+        let relay_url = parts
+            .next()
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned);
         return DeepLinkAction::Pair {
             setup_key,
             relay_url,
@@ -246,10 +286,7 @@ pub fn deserialize_ipc_command(raw: &str) -> DeepLinkAction {
 
 /// Attempts to hand off activation/deep-link to an already-running `NekoHub.exe` instance.
 /// Returns `true` if a running primary instance acknowledged the handoff.
-pub fn try_handoff_to_existing_instance(
-    data_dir: &Path,
-    action: Option<&DeepLinkAction>,
-) -> bool {
+pub fn try_handoff_to_existing_instance(data_dir: &Path, action: Option<&DeepLinkAction>) -> bool {
     let ipc_path = data_dir.join("desktop.ipc");
     let Ok(raw) = fs::read_to_string(&ipc_path) else {
         return false;
@@ -274,7 +311,7 @@ pub fn try_handoff_to_existing_instance(
     if stream.write_all(line.as_bytes()).is_err() {
         return false;
     }
-    let mut reader = BufReader::new(stream);
+    let mut reader = BufReader::new(stream.take(MAX_IPC_REPLY_BYTES));
     let mut reply = String::new();
     reader.read_line(&mut reply).is_ok() && reply.trim() == "OK"
 }
@@ -302,7 +339,10 @@ mod tests {
 
     #[test]
     fn parses_nekohub_deep_links_cleanly() {
-        assert_eq!(parse_deep_link("nekohub://open"), Some(DeepLinkAction::Open));
+        assert_eq!(
+            parse_deep_link("nekohub://open"),
+            Some(DeepLinkAction::Open)
+        );
         assert_eq!(
             parse_deep_link("nekohub://new"),
             Some(DeepLinkAction::NewConversation)
@@ -330,7 +370,10 @@ mod tests {
             7420
         ));
         assert!(is_allowed_internal_url("http://localhost:7420/", 7420));
-        assert!(!is_allowed_internal_url("https://github.com/meiiie/neko-hub", 7420));
+        assert!(!is_allowed_internal_url(
+            "https://github.com/meiiie/neko-hub",
+            7420
+        ));
         assert!(!is_allowed_internal_url("http://127.0.0.1:9999/", 7420));
     }
 
@@ -346,6 +389,21 @@ mod tests {
         let sid = DeepLinkAction::Session {
             session_id: "ebeb0883".to_string(),
         };
-        assert_eq!(deserialize_ipc_command(&serialize_ipc_command(Some(&sid))), sid);
+        assert_eq!(
+            deserialize_ipc_command(&serialize_ipc_command(Some(&sid))),
+            sid
+        );
+    }
+
+    #[test]
+    fn sanitizes_control_chars_and_verifies_constant_time_secret_eq() {
+        let injected = DeepLinkAction::Session {
+            session_id: "abc\r\nFAKE_CMD".to_string(),
+        };
+        let wire = serialize_ipc_command(Some(&injected));
+        assert!(!wire.contains('\n') && !wire.contains('\r'));
+        assert!(constant_time_eq("secret-123", "secret-123"));
+        assert!(!constant_time_eq("secret-123", "secret-124"));
+        assert!(!constant_time_eq("short", "longer"));
     }
 }

@@ -100,6 +100,18 @@ fn enforces_strict_rust_crate_dag_boundaries() {
         ],
     );
     assert_crate_forbids("gravity-core", &["axum", "gravity-server"]);
+    assert_crate_forbids(
+        "gravity-desktop",
+        &[
+            "axum",
+            "rusqlite",
+            "tokio",
+            "gravity-vault",
+            "gravity-adapter",
+            "gravity-core",
+            "gravity-server",
+        ],
+    );
 }
 
 #[test]
@@ -637,5 +649,48 @@ fn enforces_native_desktop_install_and_registry_in_setup() {
     assert!(
         desktop_app.contains("TrayIconBuilder") && desktop_app.contains("WebViewBuilder"),
         "crates/gravity-desktop must ship a real WebView2 + System Tray native shell"
+    );
+}
+
+#[test]
+fn enforces_desktop_ipc_contract_parity() {
+    let desktop_app = read_text("crates/gravity-desktop/src/app.rs");
+    let desktop_cfg = read_text("crates/gravity-desktop/src/config.rs");
+    let bridge_ts = read_text("web/src/lib/nativeBridge.ts");
+    let app_tsx = read_text("web/src/App.tsx");
+
+    // 1. Desktop identity flag injected by wry MUST match TS detector
+    assert!(
+        desktop_app.contains("window.__NEKOHUB_DESKTOP__")
+            && bridge_ts.contains("__NEKOHUB_DESKTOP__"),
+        "Desktop identity global `__NEKOHUB_DESKTOP__` must stay synced between Rust & TypeScript"
+    );
+
+    // 2. Desktop -> Web action hooks invoked from System Tray & deep-links MUST exist in App.tsx
+    for hook in ["__nekohubDesktopAction", "__nekohubOpenSession"] {
+        assert!(
+            desktop_app.contains(hook) && app_tsx.contains(hook),
+            "Desktop hook `{hook}` must exist in both crates/gravity-desktop/src/app.rs and web/src/App.tsx"
+        );
+    }
+
+    // 3. Web -> Desktop IPC message types sent from TS MUST match serde tag in WebIpcMessage
+    let desktop_app_flat = desktop_app.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        bridge_ts.contains("type: 'theme'") && desktop_app_flat.contains("Theme { theme: String"),
+        "IPC message `theme` must stay synced between nativeBridge.ts and WebIpcMessage"
+    );
+    assert!(
+        bridge_ts.contains("type: 'openExternal'")
+            && desktop_app_flat.contains("OpenExternal { url: String"),
+        "IPC message `openExternal` must stay synced between nativeBridge.ts and WebIpcMessage"
+    );
+
+    // 4. TigerStyle Layer 5: bounded local IPC line reads + constant-time secret comparison
+    assert!(
+        desktop_cfg.contains("MAX_IPC_LINE_BYTES")
+            && desktop_app.contains(".take(MAX_IPC_LINE_BYTES)")
+            && desktop_app.contains("constant_time_eq("),
+        "Desktop single-instance IPC must enforce TigerStyle byte bounds and constant-time secret comparison"
     );
 }
