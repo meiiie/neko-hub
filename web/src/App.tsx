@@ -614,6 +614,26 @@ export default function App() {
     });
   }, [health?.defaultConfigOptions]);
 
+  const handleAccountChanged = useCallback(() => {
+    void refreshProjects();
+    api
+      .health()
+      .then(setHealth)
+      .catch(() => undefined);
+    const sid = activeIdRef.current;
+    if (sid && activeNodeIdRef.current === 'self') {
+      api
+        .getSession(sid, null)
+        .then((res) => {
+          if (res.notModified || activeIdRef.current !== sid) return;
+          storeCached(res.detail, res.etag);
+          setDetail(res.detail);
+          setApprovals(res.detail.pendingApprovals ?? []);
+        })
+        .catch(() => undefined);
+    }
+  }, [refreshProjects, storeCached]);
+
   const {
     wsConnected,
     wsDropped,
@@ -637,6 +657,7 @@ export default function App() {
     setApprovals,
     setSending,
     showToast,
+    onAccountChanged: handleAccountChanged,
   });
 
   // Unified Multi-Device projects list (local live WS projects + all connected peer laptops)

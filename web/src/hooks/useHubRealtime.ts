@@ -114,6 +114,7 @@ export function useHubRealtime({
   setApprovals,
   setSending,
   showToast,
+  onAccountChanged,
 }: {
   authenticated: boolean;
   activeSessionId: string | null;
@@ -127,6 +128,7 @@ export function useHubRealtime({
   setApprovals: React.Dispatch<React.SetStateAction<ApprovalRequest[]>>;
   setSending: React.Dispatch<React.SetStateAction<boolean>>;
   showToast: (msg: string, kind?: 'info' | 'error') => void;
+  onAccountChanged?: (tierName?: string | null) => void;
 }) {
   const [wsConnected, setWsConnected] = useState(false);
   const [wsDropped, setWsDropped] = useState(false);
@@ -141,6 +143,7 @@ export function useHubRealtime({
   const lastSeqRef = useRef(0);
   const activeIdRef = useRef<string | null>(activeSessionId);
   const soundEnabledRef = useRef(soundNotifications);
+  const onAccountChangedRef = useRef(onAccountChanged);
   const streamTextBufRef = useRef('');
   const streamThoughtBufRef = useRef('');
   const pendingItemsRef = useRef<{ sessionId: string; items: TimelineItem[] }>({
@@ -151,6 +154,7 @@ export function useHubRealtime({
 
   activeIdRef.current = activeSessionId;
   soundEnabledRef.current = soundNotifications;
+  onAccountChangedRef.current = onAccountChanged;
 
   const flushPendingItemsNow = useCallback(() => {
     const pending = pendingItemsRef.current;
@@ -425,6 +429,13 @@ export function useHubRealtime({
                 }
               }
             }
+            return;
+          }
+
+          if (payload.type === 'account_changed') {
+            onAccountChangedRef.current?.(payload.tier_name);
+            const tierSuffix = payload.tier_name ? ` (${payload.tier_name})` : '';
+            showToast(`Đã tự động đồng bộ tài khoản Antigravity mới${tierSuffix}`, 'info');
             return;
           }
 

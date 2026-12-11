@@ -298,6 +298,10 @@ fn enforces_rust_to_typescript_wire_contract_parity() {
         HubEventPayload::SessionsUpdated {
             projects: Vec::new(),
         },
+        HubEventPayload::AccountChanged {
+            reason: String::new(),
+            tier_name: None,
+        },
         HubEventPayload::SessionStatusChanged {
             status: RunStatus::Idle,
             title: None,

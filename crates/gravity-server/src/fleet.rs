@@ -1,3 +1,4 @@
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::Json;
@@ -6,6 +7,7 @@ use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::future::join_all;
+use gravity_core::HubRuntime;
 use gravity_protocol::{
     FleetNodeProjects, FleetProjectsResponse, FleetStatusResponse, HubHealthResponse,
     PeerNodeConfig, PeerNodeStatus, ProjectGroup, UsageSummaryResponse,
@@ -14,6 +16,8 @@ use isideload::util::keyring_storage::KeyringStorage;
 use isideload::util::storage::SideloadingStorage;
 use serde::Deserialize;
 use serde_json::json;
+use sha2::{Digest, Sha256};
+use tracing::info;
 use url::Url;
 use uuid::Uuid;
 
@@ -63,6 +67,84 @@ fn write_agy_oauth_secret(hex_payload: &str) -> Result<(), String> {
         hex::decode(hex_payload).map_err(|e| format!("Dữ liệu bản sao không hợp lệ: {e}"))?;
     let entry = agy_keyring_entry().map_err(|e| e.to_string())?;
     entry.set_secret(&bytes).map_err(|e| e.to_string())
+}
+
+static LAST_HANDLED_AGY_FINGERPRINT: Mutex<Option<String>> = Mutex::new(None);
+
+fn hash_agy_secret(secret: &str) -> Option<String> {
+    if secret.is_empty() {
+        return None;
+    }
+    Some(hex::encode(Sha256::digest(secret.as_bytes())))
+}
+
+fn record_handled_agy_fingerprint(fp: Option<String>) {
+    if let Ok(mut guard) = LAST_HANDLED_AGY_FINGERPRINT.lock() {
+        *guard = fp;
+    }
+}
+
+fn read_agy_oauth_fingerprint_checked() -> Result<Option<String>, String> {
+    let secret = read_agy_oauth_secret()?;
+    Ok(secret.as_deref().and_then(hash_agy_secret))
+}
+
+/// Computes a non-reversible SHA-256 fingerprint of the active OS Keyring `gemini:antigravity`
+/// secret so account switches in Antigravity Real are detected without ever storing or logging tokens.
+#[must_use]
+pub fn read_agy_oauth_fingerprint() -> Option<String> {
+    read_agy_oauth_fingerprint_checked().ok().flatten()
+}
+
+/// Background watcher polling the OS Keyring `gemini:antigravity` SHA-256 fingerprint every 4s.
+/// Whenever the user switches Google accounts in Antigravity Real, automatically recycles the
+/// long-lived `agy acp` child process, clears stale caches, and broadcasts `AccountChanged`
+/// to every connected phone & desktop client (zero manual restart required).
+pub fn spawn_antigravity_account_watcher(runtime: Arc<HubRuntime>) {
+    tokio::spawn(async move {
+        if let Ok(Ok(initial_fp)) =
+            tokio::task::spawn_blocking(read_agy_oauth_fingerprint_checked).await
+        {
+            record_handled_agy_fingerprint(initial_fp);
+        }
+        let mut ticker = tokio::time::interval(Duration::from_secs(4));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        // Consume the immediate first tick so we wait 4s before the first comparison.
+        ticker.tick().await;
+
+        loop {
+            ticker.tick().await;
+            let Ok(Ok(next_fp)) =
+                tokio::task::spawn_blocking(read_agy_oauth_fingerprint_checked).await
+            else {
+                // Ignore transient OS Keyring read errors rather than treating them as a sign-out.
+                continue;
+            };
+            let changed = LAST_HANDLED_AGY_FINGERPRINT
+                .lock()
+                .ok()
+                .is_some_and(|mut guard| {
+                    if *guard == next_fp {
+                        false
+                    } else {
+                        guard.clone_from(&next_fp);
+                        true
+                    }
+                });
+            if changed {
+                let fp_prefix = next_fp
+                    .as_deref()
+                    .map_or("signed_out", |s| &s[..s.len().min(10)]);
+                info!(
+                    fingerprint = fp_prefix,
+                    "detected Antigravity OS Keyring account switch — syncing runtime without restart"
+                );
+                runtime
+                    .handle_antigravity_account_changed("os_keyring_changed")
+                    .await;
+            }
+        }
+    });
 }
 
 fn parse_pair_url(raw: &str) -> Result<(String, Option<String>, String), String> {
@@ -773,10 +855,15 @@ pub(crate) async fn api_activate_account(
         )
             .into_response();
     }
+    record_handled_agy_fingerprint(hash_agy_secret(&secret));
     let _ = state.runtime.set_active_saved_account(&id).await;
+    state
+        .runtime
+        .handle_antigravity_account_changed("account_vault_switch")
+        .await;
     Json(json!({
         "ok": true,
-        "message": "Đã chuyển slot đăng nhập Antigravity trong OS Keyring. Khởi động lại dịch vụ NekoHub-Server để agy acp nạp phiên mới."
+        "message": "Đã chuyển tài khoản Antigravity và tự động nạp lại phiên mới (không cần khởi động lại máy chủ)."
     }))
     .into_response()
 }

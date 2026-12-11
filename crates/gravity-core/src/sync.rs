@@ -300,6 +300,66 @@ impl HubRuntime {
         }
     }
 
+    /// Zero-restart account switch handler: recycles long-lived `agy acp` processes
+    /// (`antigravity` + `antigravity-cli`), clears all stale per-account caches (`usage`,
+    /// `available_models`, `account_tier`, `default_config_options`, `attached_in_acp`),
+    /// re-syncs the new signed-in account's catalog & sessions, and broadcasts
+    /// `AccountChanged` + `SessionsUpdated` to every connected phone & desktop client.
+    pub async fn handle_antigravity_account_changed(self: &Arc<Self>, reason: &str) {
+        info!(
+            reason,
+            "Antigravity account change detected — recycling ACP processes and invalidating stale caches"
+        );
+
+        if let Some(ref adapter) = self.adapter {
+            adapter.reset_process().await;
+        }
+        if let Some(ref cli_adapter) = self.cli_adapter {
+            cli_adapter.reset_process().await;
+        }
+
+        // Clear all per-account cached metadata so subsequent reads & prompts bind to the new account.
+        {
+            let mut live_map = self.live.write().await;
+            for state in live_map.values_mut() {
+                state.attached_in_acp = false;
+            }
+        }
+        *self.usage_cache.lock().await = None;
+        self.available_models.write().await.clear();
+        *self.account_tier.write().await = None;
+        self.default_config_options.write().await.clear();
+
+        // Re-hydrate sessions, live model catalog, tier & cloud quota from the newly signed-in account.
+        let _ = self.refresh_sessions_from_vault().await;
+        if self.adapter.is_some() {
+            self.sync_sessions_from_adapter().await;
+            self.sync_account_catalog_from_adapter().await;
+        }
+        let _ = self.usage_summary(true).await;
+
+        let projects = self.list_projects().await;
+        self.event_bus
+            .emit(None, HubEventPayload::SessionsUpdated { projects })
+            .await;
+
+        let tier_name = self
+            .account_tier
+            .read()
+            .await
+            .as_ref()
+            .map(|t| t.name.clone());
+        self.event_bus
+            .emit(
+                None,
+                HubEventPayload::AccountChanged {
+                    reason: reason.to_string(),
+                    tier_name,
+                },
+            )
+            .await;
+    }
+
     pub(crate) async fn run_vault_watch_loop(
         self: Arc<Self>,
         mut rx: mpsc::Receiver<VaultWatchEvent>,
@@ -1008,6 +1068,219 @@ mod tests {
             live_items.len(),
             1,
             "unpersisted live reply must remain visible"
+        );
+    }
+
+    struct MockResetAdapter {
+        resets: Arc<std::sync::atomic::AtomicUsize>,
+        tier_name: String,
+    }
+
+    #[async_trait::async_trait]
+    impl gravity_adapter::AgentAdapter for MockResetAdapter {
+        fn provider(&self) -> gravity_protocol::ProviderKind {
+            gravity_protocol::ProviderKind::Antigravity
+        }
+
+        async fn version(&self) -> Option<String> {
+            Some("mock-1.0".to_string())
+        }
+
+        async fn fetch_available_models(
+            &self,
+        ) -> Result<Vec<gravity_protocol::AvailableModelInfo>, gravity_adapter::AdapterError>
+        {
+            Ok(vec![gravity_protocol::AvailableModelInfo {
+                model_id: "gemini-new-account".to_string(),
+                name: "Gemini New Account".to_string(),
+            }])
+        }
+
+        async fn list_sessions(
+            &self,
+        ) -> Result<Vec<gravity_protocol::SessionSummary>, gravity_adapter::AdapterError> {
+            Ok(Vec::new())
+        }
+
+        async fn create_session(
+            &self,
+            _cwd: &std::path::Path,
+        ) -> Result<gravity_adapter::SessionHandleInfo, gravity_adapter::AdapterError> {
+            Err(gravity_adapter::AdapterError::Disconnected)
+        }
+
+        async fn resume_session(
+            &self,
+            session_id: &str,
+            _cwd: &std::path::Path,
+        ) -> Result<gravity_adapter::SessionHandleInfo, gravity_adapter::AdapterError> {
+            Ok(gravity_adapter::SessionHandleInfo {
+                session_id: session_id.to_string(),
+                config_options: Vec::new(),
+                available_models: vec![gravity_protocol::AvailableModelInfo {
+                    model_id: "gemini-new-account".to_string(),
+                    name: "Gemini New Account".to_string(),
+                }],
+                account_tier: Some(gravity_protocol::AccountTierInfo {
+                    id: "ultra".to_string(),
+                    name: self.tier_name.clone(),
+                    upgrade_uri: None,
+                }),
+            })
+        }
+
+        async fn send_prompt(
+            &self,
+            _session_id: &str,
+            _text: &str,
+            _images: &[gravity_protocol::PromptImageAttachment],
+        ) -> Result<(String, Option<gravity_protocol::TokenUsage>), gravity_adapter::AdapterError>
+        {
+            Ok(("end_turn".to_string(), None))
+        }
+
+        async fn cancel_turn(
+            &self,
+            _session_id: &str,
+        ) -> Result<(), gravity_adapter::AdapterError> {
+            Ok(())
+        }
+
+        async fn set_config_option(
+            &self,
+            _session_id: &str,
+            _config_id: &str,
+            _value: &str,
+        ) -> Result<Vec<gravity_protocol::ConfigOption>, gravity_adapter::AdapterError> {
+            Ok(Vec::new())
+        }
+
+        async fn respond_approval(
+            &self,
+            _request_id: &str,
+            _option_id: Option<&str>,
+            _cancelled: bool,
+        ) -> Result<(), gravity_adapter::AdapterError> {
+            Ok(())
+        }
+
+        async fn reset_process(&self) {
+            self.resets
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    #[tokio::test]
+    async fn account_switch_recycles_acp_clears_caches_and_emits_event() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let db_path = dir.path().join("state.db");
+        let main_resets = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let cli_resets = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+
+        let main_adapter: Arc<dyn gravity_adapter::AgentAdapter> = Arc::new(MockResetAdapter {
+            resets: Arc::clone(&main_resets),
+            tier_name: "Google AI Ultra (New)".to_string(),
+        });
+        let cli_adapter: Arc<dyn gravity_adapter::AgentAdapter> = Arc::new(MockResetAdapter {
+            resets: Arc::clone(&cli_resets),
+            tier_name: "Google AI Ultra (New)".to_string(),
+        });
+
+        let runtime = HubRuntime::start_with_cli_adapter(
+            &db_path,
+            None,
+            Some(main_adapter),
+            Some(cli_adapter),
+            None,
+        )
+        .await
+        .expect("runtime start");
+
+        // Seed stale per-account state simulating an old signed-in account.
+        runtime
+            .available_models
+            .write()
+            .await
+            .push(gravity_protocol::AvailableModelInfo {
+                model_id: "stale-old-model".to_string(),
+                name: "Stale Old Model".to_string(),
+            });
+        *runtime.account_tier.write().await = Some(gravity_protocol::AccountTierInfo {
+            id: "old".to_string(),
+            name: "Old Account Tier".to_string(),
+            upgrade_uri: None,
+        });
+        runtime.live.write().await.insert(
+            "sess-1".to_string(),
+            crate::LiveSessionState {
+                attached_in_acp: true,
+                ..Default::default()
+            },
+        );
+        runtime.sessions.write().await.insert(
+            "sess-1".to_string(),
+            gravity_protocol::SessionSummary {
+                id: "sess-1".to_string(),
+                provider: gravity_protocol::ProviderKind::Antigravity,
+                origin: gravity_protocol::SessionOrigin::AntigravityApp,
+                title: "Session 1".to_string(),
+                preview: String::new(),
+                project_path: None,
+                project_key: "default".to_string(),
+                project_name: "default".to_string(),
+                status: RunStatus::Idle,
+                step_count: 1,
+                updated_at: "2026-12-11T00:00:00Z".to_string(),
+                model: None,
+                mode: None,
+                thought_level: None,
+                context_used: None,
+                context_limit: None,
+                resumable: true,
+                is_live_attached: false,
+                has_background_tasks: false,
+                background_tasks: Vec::new(),
+                account_id: None,
+                account_label: None,
+                worktree_path: None,
+                worktree_branch: None,
+                parent_session_id: None,
+                role_label: None,
+                is_butler: false,
+            },
+        );
+
+        let mut rx = runtime.subscribe_events();
+        runtime
+            .handle_antigravity_account_changed("os_keyring_changed")
+            .await;
+
+        assert_eq!(main_resets.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(cli_resets.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        let models = runtime.available_models.read().await.clone();
+        assert_eq!(models.len(), 1);
+        assert_eq!(models[0].model_id, "gemini-new-account");
+
+        let tier = runtime.account_tier.read().await.clone();
+        assert_eq!(
+            tier.as_ref().map(|t| t.name.as_str()),
+            Some("Google AI Ultra (New)")
+        );
+
+        let mut saw_account_changed = false;
+        while let Ok(ev) = rx.try_recv() {
+            let parsed: gravity_protocol::HubEvent =
+                serde_json::from_str(&ev.json).expect("valid HubEvent JSON");
+            if let HubEventPayload::AccountChanged { reason, tier_name } = parsed.payload {
+                assert_eq!(reason, "os_keyring_changed");
+                assert_eq!(tier_name.as_deref(), Some("Google AI Ultra (New)"));
+                saw_account_changed = true;
+            }
+        }
+        assert!(
+            saw_account_changed,
+            "AccountChanged event must be broadcast after account switch"
         );
     }
 }

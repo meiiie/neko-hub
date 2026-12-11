@@ -113,6 +113,10 @@ pub trait AgentAdapter: Send + Sync {
         option_id: Option<&str>,
         cancelled: bool,
     ) -> Result<(), AdapterError>;
+
+    /// Gracefully terminates any cached long-lived child process (e.g. `agy acp`) so the next
+    /// request spawns a fresh engine reading updated OS Keyring credentials.
+    async fn reset_process(&self) {}
 }
 
 /// Discovers the installed Antigravity CLI (`agy`) binary across explicit override,

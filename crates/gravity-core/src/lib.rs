@@ -70,7 +70,7 @@ pub struct HubRuntime {
     pub(crate) available_models: RwLock<Vec<AvailableModelInfo>>,
     pub(crate) account_tier: RwLock<Option<AccountTierInfo>>,
     registered_cache: Mutex<Option<(Instant, Vec<RegisteredProject>)>>,
-    usage_cache: Mutex<Option<(Instant, UsageSummaryResponse)>>,
+    pub(crate) usage_cache: Mutex<Option<(Instant, UsageSummaryResponse)>>,
     pub(crate) sessions: RwLock<HashMap<String, SessionSummary>>,
     pub(crate) live: RwLock<HashMap<String, LiveSessionState>>,
     pub(crate) active_subscribers: RwLock<HashMap<String, usize>>,

@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 
 /// Canonical release version kept in lockstep across `gravity-server`, `gravity-desktop`,
 /// and `gravity-setup` (enforced by `deterministic_gates`).
-pub const CURRENT_RELEASE_VERSION: &str = "2.23.0";
+pub const CURRENT_RELEASE_VERSION: &str = "2.24.0";
 
 const GITHUB_LATEST_RELEASE_API: &str =
     "https://api.github.com/repos/meiiie/neko-hub/releases/latest";

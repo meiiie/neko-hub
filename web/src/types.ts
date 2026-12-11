@@ -542,6 +542,7 @@ export interface CreateSessionPayload {
 
 export type HubEventPayload =
   | { type: 'sessions_updated'; projects: ProjectGroup[] }
+  | { type: 'account_changed'; reason: string; tier_name?: string | null }
   | { type: 'session_status_changed'; status: RunStatus; title?: string }
   | { type: 'assistant_delta'; text: string; is_thought: boolean }
   | { type: 'timeline_appended'; item: TimelineItem }

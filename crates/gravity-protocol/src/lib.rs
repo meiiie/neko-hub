@@ -337,6 +337,11 @@ pub enum HubEventPayload {
     SessionsUpdated {
         projects: Vec<ProjectGroup>,
     },
+    AccountChanged {
+        reason: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        tier_name: Option<String>,
+    },
     SessionStatusChanged {
         status: RunStatus,
         #[serde(skip_serializing_if = "Option::is_none")]

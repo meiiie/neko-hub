@@ -14,7 +14,7 @@ use gravity_protocol::{
 };
 use gravity_server::{
     AppState, AuthConfig, IosInstallerState, NetworkInfo, build_router, cdp_injector,
-    desktop_bridge, lifecycle, notifications, relay_client,
+    desktop_bridge, fleet, lifecycle, notifications, relay_client,
 };
 use gravity_vault::VaultRoots;
 use tokio::sync::mpsc;
@@ -599,6 +599,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
 
             notifications::spawn_dispatcher(Arc::clone(&runtime), network.public_origin.clone());
+            fleet::spawn_antigravity_account_watcher(Arc::clone(&runtime));
 
             let active_relay = relay_client::RelayConfig::load(&data_root);
             let relay_app = app.clone();

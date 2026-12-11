@@ -35,7 +35,7 @@ struct PendingApproval {
 }
 
 struct AcpProcessState {
-    _child: Child,
+    child: Child,
     write_tx: mpsc::Sender<String>,
     pending_rpc: PendingRpcMap,
     pending_approvals: Arc<Mutex<HashMap<String, PendingApproval>>>,
@@ -230,7 +230,7 @@ impl AntigravityAcpAdapter {
         info!("agy acp initialized (version={:?})", agent_version);
 
         *guard = Some(AcpProcessState {
-            _child: child,
+            child,
             write_tx: write_tx.clone(),
             pending_rpc: Arc::clone(&pending_rpc),
             pending_approvals,
@@ -248,7 +248,37 @@ impl AntigravityAcpAdapter {
     ) -> Result<Value, AdapterError> {
         let (write_tx, pending_rpc, _) = self.ensure_running().await?;
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        send_rpc_on(&write_tx, &pending_rpc, id, method, params, timeout).await
+        match send_rpc_on(&write_tx, &pending_rpc, id, method, params.clone(), timeout).await {
+            Ok(val) => Ok(val),
+            Err(err) if is_auth_error(&err) => {
+                warn!(
+                    method,
+                    error = %err,
+                    "ACP auth error detected — recycling stale agy acp process and retrying once with fresh OS Keyring"
+                );
+                self.reset_process_inner().await;
+                let (fresh_tx, fresh_pending, _) = self.ensure_running().await?;
+                let retry_id = self.next_id.fetch_add(1, Ordering::Relaxed);
+                send_rpc_on(&fresh_tx, &fresh_pending, retry_id, method, params, timeout).await
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    async fn reset_process_inner(&self) {
+        let prev = {
+            let mut guard = self.process.lock().await;
+            guard.take()
+        };
+        if let Some(mut state) = prev {
+            info!(
+                provider = ?self.provider,
+                app_data_dir = ?self.app_data_dir,
+                "recycling long-lived ACP child process to pick up updated credentials"
+            );
+            let _ = state.child.start_kill();
+            drop(state);
+        }
     }
 
     async fn send_notification(&self, method: &str, params: Value) -> Result<(), AdapterError> {
@@ -450,6 +480,24 @@ impl AgentAdapter for AntigravityAcpAdapter {
             .await
             .map_err(|_| AdapterError::Disconnected)
     }
+
+    async fn reset_process(&self) {
+        self.reset_process_inner().await;
+    }
+}
+
+pub(crate) fn is_auth_error(err: &AdapterError) -> bool {
+    match err {
+        AdapterError::Rpc { message, .. } => {
+            let lower = message.to_ascii_lowercase();
+            lower.contains("authentication required")
+                || lower.contains("unauthenticated")
+                || lower.contains("invalid_grant")
+                || lower.contains("token expired")
+                || lower.contains("login required")
+        }
+        _ => false,
+    }
 }
 
 fn spawn_stdout_dispatcher(
@@ -588,5 +636,27 @@ async fn send_rpc_on(
             pending_rpc.lock().await.remove(&id);
             Err(AdapterError::Timeout(method.to_string()))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_acp_authentication_errors_accurately() {
+        assert!(is_auth_error(&AdapterError::Rpc {
+            code: -32000,
+            message: "Authentication required".to_string(),
+        }));
+        assert!(is_auth_error(&AdapterError::Rpc {
+            code: -32000,
+            message: "UNAUTHENTICATED: OAuth token expired".to_string(),
+        }));
+        assert!(!is_auth_error(&AdapterError::Rpc {
+            code: -32602,
+            message: "Invalid params".to_string(),
+        }));
+        assert!(!is_auth_error(&AdapterError::Disconnected));
     }
 }
